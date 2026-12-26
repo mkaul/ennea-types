@@ -1,18 +1,18 @@
-// Questionnaire: test.html?p=<profile id>&b=<key of the page, see sheetsFor()>
-// Six pages of statements, four of pairs, the roles (with pages of their own
-// for pairs left undecided), one self-check. Every answer is saved immediately
-// and can be changed at any time.
+// Questionnaire: test.html?p=<profile id>&b=<key of the page>
+// Six pages of statements, four of pairs, one self-check. "It depends" in a
+// pair opens a short follow-up in the same card (lib/conditions.js). Every
+// answer is saved immediately and can be changed at any time.
 import { db } from './lib/db.js';
 import { h, toast, confirmDialog } from './lib/ui.js';
 import { mountHeaderMenu } from './lib/header-menu.js';
 import { registerServiceWorker } from './lib/update.js';
-import { setAnswer, setChoice, setRole, removeRole, setRoleAnswer, saveStand } from './lib/profiles.js';
-import { SHEETS, PAIRS, PARTS, AGREE_LABELS, PAIR_LABELS } from './lib/items.js';
+import { setAnswer, setChoice, setCondition, setRole, removeRole, setRoleAnswer, saveStand } from './lib/profiles.js';
+import { SHEETS, PARTS, AGREE_LABELS, PAIR_LABELS } from './lib/items.js';
 import { TYPES } from './lib/types.js';
-import { NONE, answerOf, progress, nextOpen, candidates, cleanChoice } from './lib/scoring.js';
+import { NONE, UNDECIDED, answerOf, progress, nextOpen, candidates, cleanChoice, shuffled } from './lib/scoring.js';
 import {
-  MAX_ROLES, ROLE_IDEAS, roleKey, rolesOf, undecidedPairs, roleAnswersOf, roleProgress, openInRoles, sheetsFor, nextOpenInRoles, nextStep,
-} from './lib/roles.js';
+  CONDITIONS, OTHER_REASONS, MAX_ROLES, ROLE_IDEAS, roleKey, rolesOf, roleAnswer, conditionOf, isResolved, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf,
+} from './lib/conditions.js';
 
 registerServiceWorker();
 mountHeaderMenu({ current: null });
@@ -22,58 +22,41 @@ const id = new URLSearchParams(location.search).get('p');
 
 let profile = null;
 let sheet = null;
-let lastId = null; // last answered or visited question (or roleKey), for "next open"
+const editing = new Set(); // pairs whose finished follow-up is open again
+let lastId = null; // last answered or visited question, for "next open"
 
+const SELF_CHECK = SHEETS.at(-1);
 const HELP = {
   1: 'Wie gut trifft der Satz auf dich zu, über längere Zeit gesehen? Es gibt keine richtigen oder falschen Antworten.',
-  2: 'Was tust oder empfindest du in dieser Lage eher? Könntest du beides wählen, weil es vom Zusammenhang und von deiner Rolle abhängt, zum Beispiel im Beruf anders als in der Familie? Dann wähle bewusst „unentschieden“. Diese Vergleiche kannst du am Ende für einzelne Rollen noch einmal beantworten.',
+  2: 'Was tust oder empfindest du in dieser Lage eher? Hängt es von etwas ab, zum Beispiel von deiner Kraft, von der Person oder von deiner Rolle? Dann wähle „kommt darauf an“. Die App fragt gleich nach, wovon. Meist genügt zweimal Antippen, und du kannst die Nachfrage auslassen.',
 };
 
 const sheetOf = questionId => SHEETS.find(s => s.questions.some(q => q.id === questionId));
 const complete = () => progress(profile.answers).open === 0;
 
-const noneUndecided = () => complete() && undecidedPairs(profile.answers).length === 0;
-
-/** Current pages; the role step is left out when there is nothing to ask. */
-const sheets = () => sheetsFor(profile).filter(s => s.key !== 'rollen' || !noneUndecided());
-const findSheet = key => sheetsFor(profile).find(s => s.key === key);
-
 function sheetFromUrl() {
-  const wanted = findSheet(new URLSearchParams(location.search).get('b'));
+  const b = new URLSearchParams(location.search).get('b');
+  const wanted = SHEETS.find(s => s.key === b);
   if (wanted) return wanted;
   // Without a page in the URL, continue where something is still open.
   switch (nextStep(profile)) {
     case 'questions': return sheetOf(nextOpen(profile.answers).id);
-    case 'role-questions': return nextOpenInRoles(profile).sheet;
-    case 'roles': return findSheet('rollen');
-    case 'self-check': return findSheet('selbst');
+    case 'follow-ups': return sheetOf(nextFollowUp(profile).id);
+    case 'self-check': return SELF_CHECK;
     default: return SHEETS[0];
   }
 }
 
-function sheetTitle({ part, role, page, pages }) {
-  if (role) return `Schritt 3: Rolle „${role.name}“ · Seite ${page} von ${pages}`;
-  const title = `Schritt ${part}: ${PARTS[part - 1].title}`;
-  return part <= 2 ? `${title} · Seite ${page} von ${pages}` : title;
-}
-
-function forwardLabel() {
-  if (sheets().at(-1).key === sheet.key) return 'Zur Auswertung →';
-  return sheet.key === 'rollen' && complete() && !rolesOf(profile).length ? 'Ohne Rollen weiter →' : 'Weiter →';
-}
-
 function renderSheet() {
   const { part } = sheet;
-  $('sheet-title').textContent = sheetTitle(sheet);
-  const help = sheet.role
-    ? `Denk an dich in der Rolle „${sheet.role.name}“. Was tust oder empfindest du dort eher? Hier stehen nur die Vergleiche, die allgemein unentschieden waren.`
-    : HELP[part];
-  $('sheet-help').textContent = help ?? '';
-  $('sheet-help').hidden = !help;
-  if (part === 4) renderSelfCheck();
-  else if (sheet.key === 'rollen') renderRoles();
+  $('sheet-title').textContent = `Schritt ${part}: ${PARTS[part - 1].title}${part < 3 ? ` · Seite ${sheet.page} von ${sheet.pages}` : ''}`;
+  $('sheet-help').textContent = HELP[part] ?? '';
+  $('sheet-help').hidden = part === 3;
+  editing.clear();
+  if (part === 3) renderSelfCheck();
   else $('questions').replaceChildren(...sheet.questions.map(part === 1 ? statementView : pairView));
-  $('btn-back').disabled = sheet.key === SHEETS[0].key;
+  $('btn-back').disabled = sheet === SHEETS[0];
+  $('btn-forward').textContent = sheet === SELF_CHECK ? 'Zur Auswertung →' : 'Weiter →';
   update();
 }
 
@@ -98,38 +81,98 @@ function pairView(q) {
     h('legend', { class: 'sr-only' }, `Vergleich ${q.nr}: ${q.situation} Erster Satz: ${q.left.text} Zweiter Satz: ${q.right.text}`),
     h('p', { class: 'pair-situation', 'aria-hidden': 'true' }, q.situation),
     h('div', { class: 'pair-texts', 'aria-hidden': 'true' }, h('p', { 'data-side': 'left' }, q.left.text), h('p', { 'data-side': 'right' }, q.right.text)),
-    h('div', { class: 'scale scale-pair' }, ...PAIR_LABELS.map((label, value) => radio(q, value, label, ['klar links', 'eher links', 'unent\u00ADschieden', 'eher rechts', 'klar rechts'][value]))));
+    h('div', { class: 'scale scale-pair' }, ...PAIR_LABELS.map((label, value) => radio(q, value, label, ['klar links', 'eher links', 'kommt darauf an', 'eher rechts', 'klar rechts'][value]))),
+    h('div', { class: 'follow-up', hidden: true }));
 }
 
-// The role step: name some roles, each gets its own pages. The form is built
-// once per visit, the rest follows every change (see update()).
-function renderRoles() {
-  if (!complete() || noneUndecided()) {
-    const { open } = progress(profile.answers);
-    $('questions').replaceChildren(h('p', { class: 'card', id: 'roles-locked' }, open
-      ? `Die Rollen folgen, sobald alle Fragen beantwortet sind. ${openText(open)} noch offen.`
-      : 'Du hast keinen Vergleich mit „unentschieden“ beantwortet. Dieser Schritt entfällt.'));
-    return;
+// ── Follow-up to "it depends" ───────────────────────────────────────────────
+// Two taps: what decides, and which side applies then. Afterwards it folds
+// into one sentence. Roles: one side per role, so nothing is asked again.
+
+const pressable = (label, key, pressed, onclick, extra = {}) => h('button', {
+  type: 'button', class: 'btn btn-option', 'data-key': key, 'aria-pressed': String(pressed), onclick, ...extra,
+}, label);
+
+function followUpView(q) {
+  const c = conditionOf(profile, q.id);
+  const resolved = isResolved(profile, q.id);
+  if (resolved && !editing.has(q.id)) {
+    const rule = ruleOf(profile, q);
+    return [h('div', { class: 'follow-up-rule' },
+      h('div', {}, ...(rule.length ? rule.map(r => h('p', {}, h('strong', {}, `${r.when}: `), r.text)) : [h('p', {}, 'Keine der beiden Seiten passt.')])),
+      h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'edit', 'aria-label': 'Bedingung ändern', onclick: () => { editing.add(q.id); update(); } }, 'Ändern'))];
   }
-  const undecided = undecidedPairs(profile.answers);
-  const input = h('input', { type: 'text', name: 'role', maxlength: '40', placeholder: 'z.B. Teamleitung', autocomplete: 'off' });
-  $('questions').replaceChildren(
-    h('div', { class: 'card stack', id: 'roles-intro' },
-      h('p', { style: 'margin:0' }, `${undecided.length === 1 ? 'Einen' : undecided.length} von ${PAIRS.length} Vergleichen hast du mit „unentschieden“ beantwortet. Vielleicht verhältst du dich dort je nach Rolle verschieden.`),
-      h('p', { style: 'margin:0' }, 'In welchen Rollen bist du unterwegs? Wähle die, in denen du dich unterschiedlich erlebst. Je Rolle beantwortest du nur diese Vergleiche noch einmal. Die Auswertung zeigt dann neben deinem allgemeinen Bild eine eigene Kurve je Rolle.'),
-      h('details', {}, h('summary', {}, 'Um diese Situationen geht es'), h('ul', {}, ...undecided.map(q => h('li', {}, q.situation))))),
-    h('ul', { id: 'role-list', class: 'profile-list' }),
-    h('form', {
-      class: 'card stack', id: 'role-form',
-      onsubmit: async e => {
-        e.preventDefault();
-        if (await addRole(input.value)) input.value = '';
-      },
-    },
-    h('div', { id: 'role-ideas', class: 'row' }),
-    h('label', { class: 'field' }, h('span', {}, 'Eigene Rolle'), input),
-    h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn' }, 'Rolle hinzufügen'))),
-    h('p', { id: 'roles-full', class: 'muted small', style: 'margin:0' }, `Mehr als ${MAX_ROLES} Rollen je Profil sind nicht vorgesehen, damit die Kurven lesbar bleiben.`));
+  // Same order on every page, but another one for every profile: no question
+  // gains from always standing first.
+  const reasons = [...shuffled(CONDITIONS, id), ...OTHER_REASONS];
+  return [
+    h('p', { class: 'follow-up-title' }, 'Worauf kommt es an?'),
+    h('div', { class: 'reasons', role: 'group', 'aria-label': 'Worauf kommt es an?' },
+      ...reasons.map(r => pressable(r.question, r.id, c?.reason === r.id, () => chooseReason(q, r.id)))),
+    c?.reason === 'rolle' ? rolesView(q) : c && c.reason !== 'keine' ? directionView(q, c) : null,
+    resolved && h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'done', onclick: () => { editing.delete(q.id); update(); } }, 'Fertig')),
+  ];
+}
+
+function directionView(q, c) {
+  const own = c.reason === 'anderes' && h('input', {
+    type: 'text', maxlength: '120', value: c.text, placeholder: 'z.B. ich ausgeschlafen bin', autocomplete: 'off', 'data-key': 'text',
+    onchange: e => writeCondition(q, { ...current(), text: e.target.value.trim() }),
+  });
+  const current = () => ({ ...profile.conditions?.[q.id], reason: c.reason });
+  const choose = then => {
+    editing.delete(q.id);
+    writeCondition(q, { ...current(), ...(own ? { text: own.value.trim() } : {}), then });
+  };
+  return h('div', { class: 'stack' },
+    own && h('label', { class: 'field' }, h('span', {}, 'Wenn …'), own),
+    h('p', { style: 'margin:0' }, h('strong', {}, own ? 'Trifft das zu' : whenText(c)), ', dann eher … (sonst gilt die andere Seite)'),
+    sides(c.then, choose, 'then'));
+}
+
+const sides = (value, choose, key, name = '') => h('div', { class: 'sides', role: 'group', 'aria-label': name || 'Welche Seite gilt dann?' },
+  pressable('← links', `${key}-0`, value !== null && value < UNDECIDED, () => choose(0)),
+  pressable('rechts →', `${key}-4`, value !== null && value > UNDECIDED, () => choose(4)));
+
+function rolesView(q) {
+  const roles = rolesOf(profile);
+  const input = h('input', { type: 'text', maxlength: '40', placeholder: 'Andere Rolle, z.B. Teamleitung', autocomplete: 'off', 'aria-label': 'Andere Rolle', 'data-key': 'role-name' });
+  const add = async name => { if (await addRole(name)) input.value = ''; };
+  return h('div', { class: 'stack' },
+    h('p', { style: 'margin:0' }, roles.length ? 'In welcher Rolle eher links, in welcher eher rechts?' : 'Um welche Rollen geht es? Du brauchst sie nur einmal anzulegen.'),
+    ...roles.map(r => {
+      const value = roleAnswer(profile, r.id, q.id);
+      // A second tap takes the choice back.
+      return h('div', { class: 'role-row' }, h('span', {}, r.name),
+        sides(value, v => writeRoleAnswer(q, r.id, value !== null && Math.sign(value - UNDECIDED) === Math.sign(v - UNDECIDED) ? UNDECIDED : v), r.id, r.name));
+    }),
+    roles.length < MAX_ROLES && h('div', { class: 'row' }, ...ROLE_IDEAS.filter(name => !roles.some(r => sameName(r.name, name)))
+      .map(name => h('button', { type: 'button', class: 'btn btn-option', 'data-key': `idea-${name}`, onclick: () => add(name) }, `+ ${name}`))),
+    roles.length < MAX_ROLES && h('form', { class: 'row', onsubmit: e => { e.preventDefault(); add(input.value); } },
+      h('div', { class: 'grow' }, input), h('button', { type: 'submit', class: 'btn', 'data-key': 'role-add' }, 'Hinzufügen')),
+    roles.length > 0 && h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'manage', onclick: manageRoles }, '✏️ Rollen umbenennen oder entfernen')));
+}
+
+function chooseReason(q, reason) {
+  // Several roles can follow, so that part stays open until "Fertig".
+  if (reason === 'rolle') editing.add(q.id);
+  else if (reason === 'keine') editing.delete(q.id);
+  const before = conditionOf(profile, q.id);
+  if (before?.reason === reason && profile.conditions?.[q.id]) return update();
+  return writeCondition(q, { reason });
+}
+
+function writeCondition(q, condition) {
+  profile = { ...profile, conditions: { ...profile.conditions, [q.id]: condition } };
+  update();
+  return save('Die Bedingung', () => setCondition(id, q.id, condition));
+}
+
+function writeRoleAnswer(q, roleId, value) {
+  editing.add(q.id);
+  profile = { ...profile, roleAnswers: { ...profile.roleAnswers, [roleKey(roleId, q.id)]: value } };
+  update();
+  return save('Die Antwort', () => setRoleAnswer(id, roleId, q.id, value));
 }
 
 const sameName = (a, b) => a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de');
@@ -158,47 +201,44 @@ function writeRole(roleId, name) {
   return save('Die Rolle', () => setRole(id, roleId, name));
 }
 
-async function renameRole(role) {
-  const input = h('input', { type: 'text', maxlength: '40', value: role.name, 'aria-label': 'Name der Rolle' });
-  if (!await confirmDialog({ title: 'Rolle umbenennen', body: input, confirmLabel: 'Speichern' })) return;
-  const name = checkRoleName(input.value, role.id);
-  if (name) await writeRole(role.id, name);
-}
-
-async function deleteRole(role) {
-  const { answered } = roleProgress(profile, role.id);
-  const ok = !answered || await confirmDialog({
-    title: 'Rolle entfernen?',
-    body: `„${role.name}“ und die Antworten dazu werden gelöscht. Deine allgemeinen Antworten bleiben.`,
-    confirmLabel: 'Entfernen',
-    danger: true,
-  });
-  if (ok) await save('Die Änderung', () => removeRole(id, role.id));
-}
-
-function updateRoles() {
-  if (!$('role-list')) return;
-  const roles = rolesOf(profile);
-  const small = (label, onclick, aria) => h('button', { type: 'button', class: 'btn btn-small', 'aria-label': aria, onclick }, label);
-  $('role-list').hidden = roles.length === 0;
-  $('role-list').replaceChildren(...roles.map(role => {
-    const p = roleProgress(profile, role.id);
-    const pages = sheetsFor(profile).filter(s => s.role?.id === role.id);
-    const first = pages.find(s => s.questions.some(q => roleAnswersOf(profile, role.id)[q.id] === undefined)) ?? pages[0];
-    return h('li', { class: 'card stack' },
-      h('div', { class: 'profile-head' },
-        h('span', { class: 'profile-name' }, role.name),
-        h('span', { class: 'muted small' }, p.open ? `${p.answered} von ${p.total} beantwortet` : '✓ fertig')),
-      h('div', { class: 'row' },
-        h('button', { type: 'button', class: `btn${p.open ? ' btn-primary' : ''}`, onclick: () => goTo(first.key), 'aria-label': `${role.name}: ${p.open ? 'beantworten' : 'ansehen'}` }, p.open ? 'Beantworten' : 'Ansehen'),
-        small('✏️ Umbenennen', () => renameRole(role), `${role.name} umbenennen`),
-        small('🗑️ Entfernen', () => deleteRole(role), `${role.name} entfernen`)));
+async function manageRoles() {
+  const rows = rolesOf(profile).map(role => ({
+    role,
+    name: h('input', { type: 'text', maxlength: '40', value: role.name, 'aria-label': `Name der Rolle ${role.name}` }),
+    remove: h('input', { type: 'checkbox', 'aria-label': `${role.name} entfernen` }),
   }));
-  const full = roles.length >= MAX_ROLES;
-  $('role-form').hidden = full;
-  $('roles-full').hidden = !full;
-  $('role-ideas').replaceChildren(...ROLE_IDEAS.filter(name => !roles.some(r => sameName(r.name, name)))
-    .map(name => h('button', { type: 'button', class: 'btn', onclick: () => addRole(name) }, `+ ${name}`)));
+  const ok = await confirmDialog({
+    title: 'Rollen dieses Profils',
+    body: h('div', { class: 'stack' },
+      ...rows.map(r => h('div', { class: 'role-edit' }, r.name, h('label', { class: 'check' }, r.remove, h('span', {}, 'entfernen')))),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'Entfernte Rollen werden mit allen Antworten dazu gelöscht. Deine übrigen Antworten bleiben.')),
+    confirmLabel: 'Speichern',
+  });
+  if (!ok) return;
+  for (const { role, name, remove } of rows) {
+    if (remove.checked) await save('Die Änderung', () => removeRole(id, role.id));
+    else if (name.value.trim() !== role.name) {
+      const checked = checkRoleName(name.value, role.id);
+      if (checked) await writeRole(role.id, checked);
+    }
+  }
+  await reload();
+}
+
+// Rebuilt only when something in it changed, so that typing and focus survive
+// other updates. The own words are left out: they are saved on leaving the
+// field, and a rebuild would then swallow the tap that caused it.
+function updateFollowUp(q, box) {
+  const open = answerOf(profile.answers, q.id) === UNDECIDED;
+  const c = conditionOf(profile, q.id);
+  const state = open ? JSON.stringify([c?.reason, c?.then, editing.has(q.id), rolesOf(profile).map(r => [r.id, r.name, roleAnswer(profile, r.id, q.id)])]) : '';
+  if (box.dataset.state === state) return;
+  const focused = box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  box.dataset.state = state;
+  box.hidden = !open;
+  box.classList.toggle('is-resolved', open && isResolved(profile, q.id) && !editing.has(q.id));
+  box.replaceChildren(...(open ? followUpView(q) : []).filter(Boolean));
+  if (focused) (box.querySelector(`[data-key="${CSS.escape(focused)}"]`) ?? box.querySelector('[data-key]'))?.focus({ preventScroll: true });
 }
 
 const openText = n => (n === 1 ? 'Eine Frage ist' : `${n} Fragen sind`);
@@ -233,87 +273,78 @@ function renderSelfCheck() {
 // `profile` without rebuilding the page (keeps scroll position and focus).
 function update() {
   $('profile-name').textContent = profile.name;
-  $('btn-forward').textContent = forwardLabel();
-  if (sheet.key === 'rollen') updateRoles();
-  const answers = sheet.role ? roleAnswersOf(profile, sheet.role.id) : profile.answers;
 
   for (const q of sheet.questions) {
-    const value = answerOf(answers, q.id);
+    const value = answerOf(profile.answers, q.id);
     const el = $(q.id);
     el.classList.toggle('is-open', value === null);
-    for (const input of el.querySelectorAll('input')) input.checked = Number(input.value) === value;
+    for (const input of el.querySelectorAll('.scale input')) input.checked = Number(input.value) === value;
     if (q.situation) {
       el.querySelector('[data-side="left"]').classList.toggle('is-preferred', value !== null && value < 2);
       el.querySelector('[data-side="right"]').classList.toggle('is-preferred', value !== null && value > 2);
+      updateFollowUp(q, el.querySelector('.follow-up'));
     }
   }
 
   const p = progress(profile.answers);
   const chosen = cleanChoice(profile.choice) !== null;
-  const roles = rolesOf(profile);
-  const roleOpen = p.open ? 0 : openInRoles(profile);
+  const followUps = openFollowUps(profile).length;
+  const followUpText = followUps ? ` · ${followUps === 1 ? '1 Nachfrage' : `${followUps} Nachfragen`} offen` : '';
   $('progress-percent').textContent = `${p.percent} % fertig`;
   $('progress-counts').textContent = p.open
-    ? `${p.answered} von ${p.total} beantwortet · ${p.open} offen`
-    : `alle ${p.total} Fragen beantwortet${roleOpen ? ` · in Rollen ${roleOpen} offen` : ''}${chosen ? '' : ' · Selbstabgleich offen'}`;
+    ? `${p.answered} von ${p.total} beantwortet · ${p.open} offen${followUpText}`
+    : `alle ${p.total} Fragen beantwortet${followUpText}${chosen ? '' : ' · Selbstabgleich offen'}`;
   const meter = $('progress-meter');
   meter.classList.toggle('is-complete', p.open === 0);
   meter.firstElementChild.style.width = `${p.percent}%`;
   meter.setAttribute('aria-valuenow', p.percent);
   meter.setAttribute('aria-valuetext', `${p.percent} %, ${p.open} Fragen offen`);
-  $('btn-next-open').disabled = p.open + roleOpen === 0;
+  $('btn-next-open').disabled = p.open + followUps === 0;
 
   $('sheet-tabs').replaceChildren(...PARTS.map(part => {
     const pp = progress(profile.answers, part.questions);
-    let done = pp.open === 0;
-    let state = `${pp.answered}/${pp.total}`;
-    if (part.nr === 3) {
-      done = p.open === 0 && roles.length > 0 && !noneUndecided() && roleOpen === 0;
-      state = p.open ? 'offen' : noneUndecided() ? 'entfällt' : roles.length ? `${roleOpen} offen` : 'freiwillig';
-    } else if (part.nr === 4) {
-      done = chosen && p.open === 0;
-      state = 'offen';
-    }
-    if (done) state = '✓ fertig';
+    const done = part.nr === 3 ? chosen && p.open === 0 : pp.open === 0;
+    const state = done ? '✓ fertig' : part.nr === 3 ? 'offen' : `${pp.answered}/${pp.total}`;
     return h('button', {
       type: 'button',
       class: `btn sheet-tab${done ? ' is-complete' : ''}`,
       'aria-current': part.nr === sheet.part ? 'true' : null,
       'aria-label': `Schritt ${part.nr}, ${part.title}: ${state}`,
-      onclick: () => goTo(firstPageOf(part).key),
+      onclick: () => goTo(firstPageOf(part)),
     }, h('span', {}, part.title), h('small', {}, state));
   }));
 }
 
-// A tab leads to the first page of its part that still has open questions.
+// A tab leads to the first page of its part that still has something open.
 function firstPageOf(part) {
   const pages = SHEETS.filter(s => s.part === part.nr);
-  return pages.find(s => progress(profile.answers, s.questions).open > 0) ?? pages[0];
+  const followUps = new Set(openFollowUps(profile));
+  return pages.find(s => progress(profile.answers, s.questions).open > 0) ?? pages.find(s => s.questions.some(q => followUps.has(q))) ?? pages[0];
 }
 
+// Own writes on their way to the database. Until they are done, `profile` is
+// ahead of the stored record, and reloading would undo the latest taps.
+let pending = 0;
+
 async function save(what, write) {
+  pending++;
   try {
     await write();
   } catch (err) {
     console.error(err);
     toast(`${what} wurde NICHT gespeichert: ${err.message}`, { type: 'error', timeout: 8000 });
-    reload();
   }
+  pending--;
+  await reload();
 }
 
 function answer(questionId, value) {
-  const { role } = sheet;
-  if (role) {
-    const key = roleKey(role.id, questionId);
-    lastId = key;
-    profile = { ...profile, roleAnswers: { ...profile.roleAnswers, [key]: value } };
-    update();
-    return save('Die Antwort', () => setRoleAnswer(id, role.id, questionId, value));
-  }
   lastId = questionId;
   // Reflect the click at once; the database write follows.
   profile = { ...profile, answers: { ...profile.answers, [questionId]: value } };
   update();
+  const followUp = $(questionId)?.querySelector('.follow-up:not([hidden], .is-resolved)');
+  followUp?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   return save('Die Antwort', () => setAnswer(id, questionId, value));
 }
 
@@ -323,31 +354,21 @@ function choose(value) {
   return save('Die Auswahl', () => setChoice(id, value));
 }
 
-function goTo(key, { push = true, scroll = true } = {}) {
-  const target = findSheet(key);
+function goTo(target, { push = true, scroll = true } = {}) {
   if (!target) return;
   sheet = target;
-  const all = sheets();
-  const before = all[all.findIndex(s => s.key === key) - 1];
-  const last = before?.questions.at(-1)?.id ?? null;
-  lastId = last && before.role ? roleKey(before.role.id, last) : last;
+  lastId = SHEETS[SHEETS.indexOf(sheet) - 1]?.questions.at(-1)?.id ?? null;
   // History entries make the browser's back button go back a page.
-  if (push) history.pushState(null, '', `?p=${encodeURIComponent(id)}&b=${encodeURIComponent(key)}`);
+  if (push) history.pushState(null, '', `?p=${encodeURIComponent(id)}&b=${sheet.key}`);
   renderSheet();
   if (scroll) window.scrollTo(0, 0);
 }
 
 function jumpToOpen() {
-  let q = nextOpen(profile.answers, lastId);
-  let target = q && sheetOf(q.id);
-  let key = q?.id;
-  if (!q) {
-    const next = nextOpenInRoles(profile, lastId);
-    if (!next) return;
-    ({ sheet: target, q, key } = next);
-  }
-  if (target.key !== sheet.key) goTo(target.key, { scroll: false });
-  lastId = key;
+  const q = nextOpen(profile.answers, lastId) ?? nextFollowUp(profile, lastId);
+  if (!q) return;
+  if (sheetOf(q.id) !== sheet) goTo(sheetOf(q.id), { scroll: false });
+  lastId = q.id;
   const el = $(q.id);
   el.scrollIntoView({ block: 'start', behavior: 'smooth' });
   el.focus({ preventScroll: true });
@@ -357,45 +378,32 @@ function jumpToOpen() {
 
 // The record may change elsewhere (import, another tab, deletion).
 async function reload() {
-  profile = (await db.get('profiles', id)) || null;
+  if (pending) return;
+  const record = (await db.get('profiles', id)) || null;
+  if (pending) return; // save() comes back here
+  profile = record;
   $('missing').hidden = !!profile;
   $('test').hidden = !profile;
-  if (!profile || !sheet) return;
-  // Pages of a role vanish with the role or with changed general answers.
-  const current = findSheet(sheet.key);
-  if (!current) goTo('rollen', { push: false });
-  else if (current.role && (current.role.name !== sheet.role.name || current.pages !== sheet.pages
-    || current.questions.some((q, i) => q !== sheet.questions[i]))) goTo(current.key, { push: false });
-  else update();
+  if (profile && sheet) update();
 }
 
-// Neighbour in the current order of pages, or undefined at either end.
-function neighbour(step) {
-  const all = sheets();
-  const i = all.findIndex(s => s.key === sheet.key);
-  // The left-out role step can still be opened by its tab.
-  if (i < 0) return step < 0 ? all.findLast(s => s.part === 2) : all.find(s => s.part === 4);
-  return all[i + step];
-}
-
-$('btn-back').addEventListener('click', () => goTo(neighbour(-1)?.key));
+$('btn-back').addEventListener('click', () => goTo(SHEETS[SHEETS.indexOf(sheet) - 1]));
 $('btn-forward').addEventListener('click', () => {
-  const next = neighbour(1);
-  if (next) goTo(next.key);
+  if (sheet !== SELF_CHECK) goTo(SHEETS[SHEETS.indexOf(sheet) + 1]);
   else location.href = `auswertung.html?p=${encodeURIComponent(id)}`;
 });
 $('btn-next-open').addEventListener('click', jumpToOpen);
 $('btn-save').addEventListener('click', () => saveStand(id));
-addEventListener('popstate', () => { if (profile) goTo(sheetFromUrl().key, { push: false }); });
+addEventListener('popstate', () => { if (profile) goTo(sheetFromUrl(), { push: false }); });
 
 try {
   if (id) await reload();
   else $('missing').hidden = false;
   if (profile) {
-    goTo(sheetFromUrl().key, { push: false, scroll: false });
+    goTo(sheetFromUrl(), { push: false, scroll: false });
     // Pin the page in the URL: coming "back" to this entry must not pick the
     // first page with open questions again.
-    history.replaceState(null, '', `?p=${encodeURIComponent(id)}&b=${encodeURIComponent(sheet.key)}`);
+    history.replaceState(null, '', `?p=${encodeURIComponent(id)}&b=${sheet.key}`);
     db.onChange(reload);
   }
 } catch (err) {

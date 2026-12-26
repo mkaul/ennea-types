@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Auswertung – Ennea-Typen</title>
-  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je Rolle. Alle Antworten bleiben auf dem Gerät.">
+  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je nach Bedingung. Alle Antworten bleiben auf dem Gerät.">
 
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -42,7 +42,7 @@
     <h1 style="margin:0">Auswertung</h1>
 
     <section class="card stack" aria-labelledby="pick-heading">
-      <h2 id="pick-heading">Profile und Rollen übereinanderlegen</h2>
+      <h2 id="pick-heading">Kurven übereinanderlegen</h2>
       <div id="pick-list" class="pick-list"></div>
       <p id="no-profiles" class="muted" hidden>Noch keine Profile. <a href="index.html">Test starten</a> oder unten eine gespeicherte Datei öffnen.</p>
       <div class="row">
@@ -61,11 +61,11 @@
       <p class="muted small" style="margin:0;text-align:center">Werte von 0 bis 100. Sie beschreiben deine Antworten, nicht den Vergleich mit anderen Menschen.</p>
     </section>
 
-    <section id="role-chart-card" class="card stack" aria-labelledby="role-chart-heading" hidden>
-      <h2 id="role-chart-heading" style="margin:0">Was in den Rollen anders ist</h2>
-      <p id="role-chart-help" class="muted small" style="margin:0"></p>
-      <div id="role-chart"></div>
-      <ul id="role-legend" class="legend"></ul>
+    <section id="view-chart-card" class="card stack" aria-labelledby="view-chart-heading" hidden>
+      <h2 id="view-chart-heading" style="margin:0">Was sich je nach Bedingung ändert</h2>
+      <p id="view-chart-help" class="muted small" style="margin:0"></p>
+      <div id="view-chart"></div>
+      <ul id="view-legend" class="legend"></ul>
     </section>
 
     <section id="values-card" class="card stack" hidden>
@@ -88,8 +88,9 @@
           <li><strong>Fixierung</strong> nennt die App das, woran man festhält, um etwas zu sichern, das man sonst zu
             verlieren fürchtet. <strong>Blockade</strong> ist das, was dadurch ausbleibt. Beides beschreibt ein Muster,
             nicht deine ganze Person.</li>
-          <li><strong>Rollen:</strong> Hast du Vergleiche für einzelne Rollen beantwortet, bekommt jede Rolle eine eigene
-            Kurve. Sie unterscheidet sich vom allgemeinen Bild nur bei den Vergleichen, die dort unentschieden waren.</li>
+          <li><strong>Bedingungen:</strong> Hast du „kommt darauf an“ gewählt und die Nachfrage beantwortet, zeigt eine Kurve,
+            wie du antwortest, wenn deine Bedingungen erfüllt sind, und eine zweite, wenn nicht. Alle Bedingungen sind
+            dafür zusammengefasst, weil eine einzelne auf zu wenigen Antworten beruht. Jede Rolle hat eine eigene Kurve.</li>
           <li><strong>Der Abstand zählt.</strong> Ein höchster Wert allein sagt wenig, wenn andere knapp dahinter
             liegen. Deshalb nennt die App dann mehrere Typen.</li>
           <li><strong>„Liegt vorn in … %“</strong> heißt: Die App hat deine Antworten 1000-mal neu zusammengewürfelt und

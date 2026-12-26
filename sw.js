@@ -49,7 +49,7 @@ const PRECACHE_URLS = [
   './lib/header-menu.js',
   './lib/items.js',
   './lib/scoring.js',
-  './lib/roles.js',
+  './lib/conditions.js',
   './lib/profiles.js',
   './lib/radar.js',
   './lib/types.js',

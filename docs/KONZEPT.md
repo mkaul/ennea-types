@@ -36,27 +36,39 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 ### Stufe 2: Vergleiche (36)
 
 - Jeder Typ trifft einmal auf jeden anderen. Zu einer gemeinsamen Situation stehen sich zwei ähnlich annehmbare
-  Reaktionen gegenüber, fünf Antworten von „klar links“ über „unentschieden“ bis „klar rechts“.
+  Reaktionen gegenüber, fünf Antworten von „klar links“ über „kommt darauf an“ bis „klar rechts“.
 - Die Reaktionen sollen sich in diesem Moment ausschließen. Echte Gegensätze sind nicht das Ziel, denn die neun Typen
   sind keine Gegensätze.
-- „Unentschieden“ zählt für beide Typen 50 Punkte. Die Anleitung bittet, es bewusst zu wählen, wenn die Antwort von
-  Zusammenhang und Rolle abhängt. Ab einem Drittel solcher Antworten erscheint ein Hinweis.
-- Zustimmungstendenz spielt hier keine Rolle, und Wunschantworten fallen schwerer.
-- Reine Vergleichswerte sagen nichts über die Höhe eines Typs. Deshalb ergänzen sie Stufe 1 und ersetzen sie nicht.
+- „Kommt darauf an“ zählt für beide Typen 50 Punkte. Ab einem Drittel solcher Antworten erscheint ein Hinweis.
 
-### Stufe 3: Rollen (freiwillig)
+#### Nachfrage zu „kommt darauf an“
 
-- Nach allen 90 Fragen prüft die App, ob Vergleiche unentschieden sind. Wenn nicht, entfällt die Stufe.
-- Die Person nennt bis zu fünf Rollen und beantwortet je Rolle nur diese Vergleiche noch einmal. Auch dort ist
-  „unentschieden“ möglich.
-- Für die Kurve einer Rolle ersetzen ihre Antworten die unentschiedenen. Aussagen und entschiedene Vergleiche gelten
-  weiter. Offene Rollenantworten zählen wie „unentschieden“.
-- **Grenze:** Eine Rolle beruht auf wenigen Antworten, und jeder Typ kommt nur in acht Vergleichen vor. Die Unterschiede
-  sind deshalb klein. Die App nennt die Zahl der Antworten bei jeder Rolle. Ein zweites Radar zeigt nur die Unterschiede,
-  vergrößert und mit angegebenem Maßstab.
-- Wird ein Vergleich später allgemein entschieden, zählen die Rollenantworten dazu nicht mehr. Sie bleiben gespeichert.
+- **Zeitpunkt:** sofort, in derselben Karte. Dann ist noch präsent, woran die Entscheidung hing. Kein Vergleich wird ein
+  zweites Mal vorgelegt, auch nicht für Rollen.
+- **Risiko:** Wer lernt, dass eine Antwort Nachfragen auslöst, wählt sie später seltener (Kreuter u. a. 2011). Deshalb
+  genügen meist zwei Antippen, die Nachfrage ist freiwillig, klappt danach zu einem Satz zusammen, und die Anleitung
+  kündigt sie an. Offene Nachfragen sperren nichts und lassen sich am Ende über „Nächste offene Frage“ nachholen.
+- **Erste Frage:** Worauf kommt es an? Neun Fragen, eine je Typ und gleich gebaut, dazu „Rolle“, „etwas anderes“ (eigene
+  Worte) und „keine Seite passt“. Die neun stehen in jedem Profil in anderer, aber gleichbleibender Reihenfolge.
+- **Zweite Frage:** Welche Seite gilt, wenn das zutrifft? Sonst gilt die andere. Bei Rollen wählt man je Rolle eine Seite.
+- **Hintergrund:** Stabile Wenn-dann-Muster gelten in der Persönlichkeitsforschung als kennzeichnend für einen Menschen
+  (Mischel & Shoda 1995). Die Verbindung mit dem Enneagramm ist eine eigene Annahme.
 
-### Stufe 4: Selbstabgleich
+| Typ | Frage | | Typ | Frage | | Typ | Frage |
+|---|---|---|---|---|---|---|---|
+| 1 | richtig und fair? | | 4 | bedeutet es mir etwas? | | 7 | habe ich Lust? |
+| 2 | liegt mir die Person am Herzen? | | 5 | reichen Kraft und Zeit? | | 8 | habe ich es in der Hand? |
+| 3 | Aussicht auf Erfolg? | | 6 | ist Verlass auf die anderen? | | 9 | bleibt es friedlich? |
+
+- **Auswertung, getrennt vom Gesamtwert:** Wenn-dann-Regeln im Wortlaut. Eine Kurve „Bedingung erfüllt“ und ihr Gegenstück
+  „nicht erfüllt“, über alle Bedingungen zusammen, weil eine einzelne auf zu wenigen Antworten beruht. Je Rolle eine Kurve.
+  Unter drei Vergleichen nennt die App dafür keinen führenden Typ.
+  Dazu, welche Frage am häufigsten entscheidet. Ein Muster nennt die App erst ab fünf Antworten, wenn eine Frage
+  mindestens dreimal, in 30 % der Fälle und häufiger als jede andere vorkommt.
+- **Grenzen:** Nicht jede Frage passt zu jeder Situation, und auf Kraft und Zeit achtet fast jeder einmal. Ob die Zuordnung
+  zu den Typen trägt, müsste eine Untersuchung zeigen. Erst dann dürfte sie in den Gesamtwert einfließen.
+
+### Stufe 3: Selbstabgleich
 
 - Die App zeigt die Beschreibungen der naheliegenden Typen in zufälliger Reihenfolge und ohne Punktzahl.
 - Die Person wählt, was am besten passt, oder „keine davon“. Ihre Wahl steht im Ergebnis neben dem Testwert.
@@ -77,7 +89,7 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 - **Unsicherheit:** Die App zieht die Antworten vielfach neu (Bootstrap) und zeigt, welche Typen dabei vorn liegen.
   Liegen mehrere gleichauf, nennt sie alle. Das misst, wie eindeutig die Antworten sind, nicht die Wahrscheinlichkeit,
   ein Typ zu „sein“.
-- **Hinweise zur Antwortqualität:** fast nur gleiche Antworten, viel Mitte, viele unentschiedene Vergleiche, Widerspruch zwischen Aussage und Gegenaussage.
+- **Hinweise zur Antwortqualität:** fast nur gleiche Antworten, viel Mitte, oft „kommt darauf an“, Widerspruch zwischen Aussage und Gegenaussage.
 - Flügel sowie Stress- und Entwicklungslinien werden nicht ausgewertet, weil Belege dafür fehlen.
 - Ein fester Hinweis erklärt: nicht validiert, zur Selbstreflexion, nicht für Diagnosen oder Personalauswahl.
 
@@ -89,7 +101,7 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 
 ## 6. Entscheidungen
 
-- Vier Stufen, davon eine freiwillig, Sprache Deutsch, Code MIT, Inhalte CC0, neutraler Name in den Lizenzdateien.
+- Drei Stufen, Sprache Deutsch, Code MIT, Inhalte CC0, neutraler Name in den Lizenzdateien.
 - Aus einer früheren eigenen App stammt nur selbst geschriebener Code (Offline-Gerüst, Speichern, Import, Radar).
 - Kein Bild mit typischen Figuren oder Gesichtern: Es würde die Antworten vor dem Test beeinflussen und Klischees
   verfestigen.
@@ -100,7 +112,7 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 
 Je 1.500 künstliche Personen, deren Antworten aus bekannten Ausprägungen und Zufall entstehen. Das zeigt, ob die Rechnung
 fair ist. Es zeigt **nicht**, ob die Sätze bei echten Menschen das Gemeinte messen. Stand: fünfstufige Vergleiche mit
-„unentschieden“.
+Mittelantwort („kommt darauf an“).
 
 | Fall | Ergebnis |
 |---|---|
@@ -109,9 +121,9 @@ fair ist. Es zeigt **nicht**, ob die Sätze bei echten Menschen das Gemeinte mes
 | starke Ja-Sager und Nein-Sager | ebenfalls 10 bis 13 % je Typ, der Hinweis erscheint fast immer |
 | „eindeutig“ gemeldet | in etwa 91 % der Fälle ist es der tatsächlich stärkste Typ |
 | reiner Zufall ohne Ausprägung | nur 4 % werden als eindeutig gemeldet |
-| rund 40 % der Vergleiche „unentschieden“ | der stärkste Typ liegt gleich oft vorn wie bei 16 % (76 %), der Hinweis erscheint bei 78 % |
+| rund 40 % der Vergleiche „kommt darauf an“ | der stärkste Typ liegt gleich oft vorn wie bei 16 % (76 %), der Hinweis erscheint bei 78 % |
 
-Mit denselben künstlichen Personen schneidet die frühere vierstufige Fassung ohne „unentschieden“ praktisch gleich ab
+Mit denselben künstlichen Personen schneidet die frühere vierstufige Fassung ohne Mittelantwort praktisch gleich ab
 (stärkster Typ vorn: 78 % statt 76 %).
 
 ## 8. Offene Punkte
@@ -126,6 +138,10 @@ Mit denselben künstlichen Personen schneidet die frühere vierstufige Fassung o
 
 - Hook, J. N. u. a. (2021): The Enneagram: A systematic review of the literature and directions for future research.
   J. Clin. Psychol. 77(4). https://pubmed.ncbi.nlm.nih.gov/33332604/
+- Kreuter, F. u. a. (2011): The effects of asking filter questions in interleafed versus grouped format. Sociol. Methods
+  Res. 40(1), 88–104. https://ideas.repec.org/a/sae/somere/v40y2011i1p88-104.html (nur Zusammenfassung gelesen)
+- Mischel, W., Shoda, Y. (1995): A cognitive-affective system theory of personality. Psychol. Rev. 102(2), 246–268.
+  https://pubmed.ncbi.nlm.nih.gov/7740090/ (nur Zusammenfassung gelesen)
 - Arica Institute, Inc. v. Palmer, 970 F.2d 1067 (2d Cir. 1992).
   https://law.resource.org/pub/us/case/reporter/F2/970/970.F2d.1067.91-7859.771.html
 - International Personality Item Pool: https://ipip.ori.org/newPermission.htm

@@ -1,6 +1,7 @@
 // Result page: auswertung.html[?p=<profile id>]
 // Overlays up to six curves and says for each how clear it is. A curve is a
-// profile (stored or opened from a file) or one of its roles.
+// profile (stored or opened from a file) or one of its views: conditions met,
+// not met, or one role (viewsOf() in lib/conditions.js).
 import { db } from './lib/db.js';
 import { h, toast, formatDateTime } from './lib/ui.js';
 import { mountHeaderMenu } from './lib/header-menu.js';
@@ -9,8 +10,8 @@ import { pickFiles } from './lib/files.js';
 import { readProfiles, sortByUpdate } from './lib/profiles.js';
 import { TYPES, TYPE_NAMES } from './lib/types.js';
 import { NONE, score, progress, certainty, answerHints, cleanChoice } from './lib/scoring.js';
-import { rolesOf, roleProgress, roleShifts, answersInRole, undecidedPairs } from './lib/roles.js';
-import { PAIRS } from './lib/items.js';
+import { CONDITIONS, viewsOf, shifts, ruleOf, undecidedPairs, openFollowUps, nextFollowUp, reasonPattern } from './lib/conditions.js';
+import { PAIRS, SHEETS } from './lib/items.js';
 import { renderRadar, legendKey, signed, SERIES_STYLES } from './lib/radar.js';
 
 registerServiceWorker();
@@ -24,7 +25,7 @@ const HINTS = {
   middle: 'Mindestens die Hälfte der Aussagen steht auf „teils, teils“. Das Profil fällt dadurch flach aus.',
   agreeing: 'Auch gegensätzlichen Aussagen wurde meist zugestimmt. Der Vergleich der Typen bleibt fair, das Ergebnis ist aber unschärfer.',
   disagreeing: 'Auch gegensätzliche Aussagen wurden meist abgelehnt. Der Vergleich der Typen bleibt fair, das Ergebnis ist aber unschärfer.',
-  undecided: 'Mindestens ein Drittel der Vergleiche ist unentschieden. Das allgemeine Bild fällt dadurch flacher aus. Mehr sagen hier die Kurven einzelner Rollen.',
+  undecided: 'Bei mindestens einem Drittel der Vergleiche kommt es darauf an. Das allgemeine Bild fällt dadurch flacher aus. Mehr sagen hier deine Bedingungen.',
   side: 'Bei den Vergleichen wurde fast immer dieselbe Seite gewählt. Der zweite Schritt sagt deshalb wenig aus.',
   parts: 'Aussagen und Vergleiche zeichnen verschiedene Bilder. Verlass dich hier eher auf die Beschreibungen als auf die Zahlen.',
 };
@@ -37,17 +38,14 @@ const selected = new Map();
 const typeName = t => `${t} · ${TYPE_NAMES[t - 1]}`;
 const show = v => (v === null ? '–' : String(Math.round(v)));
 
-const roleEntryKey = (key, role) => `${key}#${role.id}`;
-
-// A profile is followed by its roles, as long as there is something to ask
-// them (pairs that are undecided in general).
+// A profile is followed by its views: what changes with conditions and roles.
 const entries = () => [
   ...stored.map(p => ({ key: `db:${p.id}`, profile: p, label: p.name, stored: true })),
   ...loaded,
-].flatMap(e => [e, ...(undecidedPairs(e.profile.answers).length ? rolesOf(e.profile) : [])
-  .map(role => ({ ...e, key: roleEntryKey(e.key, role), role, parent: e.key, name: e.label, label: `${e.label} · ${role.name}` }))]);
+].flatMap(e => [e, ...viewsOf(e.profile)
+  .map(view => ({ ...e, key: `${e.key}#${view.key}`, view, parent: e.key, label: `${e.label} · ${view.name}` }))]);
 
-const answersOf = e => (e.role ? answersInRole(e.profile, e.role.id) : e.profile.answers);
+const answersOf = e => (e.view ? e.view.answers : e.profile.answers);
 
 function select(key) {
   const used = new Set(selected.values());
@@ -79,11 +77,11 @@ function renderTypeValues(series) {
       show(s.scores[i].total)))));
 }
 
-function pickRow({ key, profile, role, label }) {
-  const p = role ? roleProgress(profile, role.id) : progress(profile.answers);
+function pickRow({ key, profile, view, label }) {
+  const p = progress(profile.answers);
   const slot = selected.get(key);
-  const state = role && p.open ? `${p.answered} von ${p.total}` : p.open ? `${p.percent} %` : 'vollständig';
-  return h('label', { class: `pick${role ? ' pick-role' : ''}` },
+  const state = view ? `${view.count} ${view.count === 1 ? 'Vergleich' : 'Vergleiche'}` : p.open ? `${p.percent} %` : 'vollständig';
+  return h('label', { class: `pick${view ? ' pick-view' : ''}` },
     h('input', {
       type: 'checkbox', checked: slot !== undefined,
       onchange: e => {
@@ -93,7 +91,7 @@ function pickRow({ key, profile, role, label }) {
       },
     }),
     slot === undefined ? h('span', { class: 'series-key', style: 'width:36px' }) : legendKey(slot),
-    h('span', { class: 'pick-name' }, role ? h('span', { class: 'sr-only' }, `${label.slice(0, -role.name.length)}`) : null, role ? `Rolle: ${role.name}` : label),
+    h('span', { class: 'pick-name' }, view ? h('span', { class: 'sr-only' }, label.slice(0, -view.name.length)) : null, view ? `${view.kind === 'role' ? 'Rolle: ' : ''}${view.name}` : label),
     h('span', { class: 'muted small' }, state));
 }
 
@@ -111,50 +109,55 @@ function render() {
       slot: selected.get(e.key),
       scores: score(answersOf(e)),
       progress: progress(e.profile.answers),
-      open: progress(e.profile.answers).open + (e.role ? roleProgress(e.profile, e.role.id).open : 0),
     }));
   // Only curves of one person: the name would repeat itself in every label.
-  if (series.some(s => s.role) && new Set(series.map(s => s.parent ?? s.key)).size === 1) {
-    for (const s of series) s.label = s.role ? s.role.name : 'Allgemein';
+  if (series.some(s => s.view) && new Set(series.map(s => s.parent ?? s.key)).size === 1) {
+    for (const s of series) s.label = s.view ? s.view.name : 'Allgemein';
   }
 
   $('chart').replaceChildren(renderRadar(series.filter(s => s.progress.answered)));
   $('legend').replaceChildren(...series.map(s =>
-    h('li', {}, legendKey(s.slot), h('span', {}, s.label, s.open ? ' (vorläufig)' : ''))));
+    h('li', {}, legendKey(s.slot), h('span', {}, s.label, s.progress.open ? ' (vorläufig)' : ''))));
 
-  renderRoleChart(series.filter(s => s.role && roleProgress(s.profile, s.role.id).answered));
+  renderViewChart(series.filter(s => s.view));
 
-  const open = series.filter(s => s.open);
+  const open = series.filter(s => s.progress.open);
   $('incomplete').hidden = open.length === 0;
   $('incomplete').textContent = open.length
-    ? `Noch nicht vollständig: ${open.map(s => `${s.label} (${s.open} offen)`).join(', ')}. Diese Werte sind vorläufig.`
+    ? `Noch nicht vollständig: ${open.map(s => `${s.label} (${s.progress.open} offen)`).join(', ')}. Diese Werte sind vorläufig.`
     : '';
 
-  $('verdicts').replaceChildren(...series.map(verdictCard));
+  $('verdicts').replaceChildren(...series.flatMap(s => (s.view ? [viewCard(s)] : [verdictCard(s), conditionCard(s)])).filter(Boolean));
   renderValues(series);
   renderTypeValues(series);
 }
 
-// Role curves often lie close to the general one. This chart enlarges the
-// differences; each role is measured against its own profile.
-function renderRoleChart(series) {
-  $('role-chart-card').hidden = series.length === 0;
+// These curves often lie close to the general one. This chart enlarges the
+// differences; each view is measured against its own profile.
+function renderViewChart(series) {
+  $('view-chart-card').hidden = series.length === 0;
   if (!series.length) return;
   const curves = series.map(s => {
-    const diff = new Map(roleShifts(s.profile, s.role.id).map(e => [e.type, e.diff]));
+    const diff = new Map(shifts(s.profile, s.view.answers).map(e => [e.type, e.diff]));
     return { ...s, scores: TYPES.map((_, i) => ({ type: i + 1, total: diff.get(i + 1) ?? 0 })) };
   });
   const largest = Math.max(...curves.flatMap(s => s.scores.map(e => Math.abs(e.total))));
   const range = Math.max(5, Math.ceil(largest / 5) * 5);
-  $('role-chart').replaceChildren(renderRadar(curves, { range }));
-  $('role-legend').replaceChildren(...curves.map(s => h('li', {}, legendKey(s.slot), h('span', {}, s.label))));
-  $('role-chart-help').textContent = `Vergrößert dargestellt: Die mittlere Linie (0) ist das allgemeine Bild. Weiter außen ist ein Typ in dieser Rolle stärker, weiter innen schwächer. Der Rand steht für ${range} Punkte Unterschied.`;
+  $('view-chart').replaceChildren(renderRadar(curves, { range }));
+  $('view-legend').replaceChildren(...curves.map(s => h('li', {}, legendKey(s.slot), h('span', {}, s.label))));
+  $('view-chart-help').textContent = `Vergrößert dargestellt: Die mittlere Linie (0) ist das allgemeine Bild. Weiter außen ist ein Typ dann stärker, weiter innen schwächer. Der Rand steht für ${range} Punkte Unterschied.`;
 }
 
 const listTypes = types => types.map(typeName).join(types.length === 2 ? ' und ' : ', ').replace(/, ([^,]*)$/, ' und $1');
 
-function verdictText({ level, leading }, role) {
-  const where = role ? ['In der Rolle ', h('strong', {}, role.name), ' weisen deine Antworten'] : ['Deine Antworten weisen'];
+const WHERE = {
+  met: () => ['Sind deine Bedingungen erfüllt, weisen die Antworten'],
+  unmet: () => ['Sind sie nicht erfüllt, weisen die Antworten'],
+  role: view => ['In der Rolle ', h('strong', {}, view.name), ' weisen deine Antworten'],
+};
+
+function verdictText({ level, leading }, view) {
+  const where = view ? WHERE[view.kind](view) : ['Deine Antworten weisen'];
   if (level === 'none') return 'Für eine Aussage fehlen noch Antworten zu einigen Typen.';
   if (level === 'clear') return [...where, ' klar auf ', h('strong', {}, `Typ ${typeName(leading[0])}`), '.'];
   if (level === 'close') return ['Nah beieinander liegen ', h('strong', {}, `Typ ${listTypes(leading)}`), '. Die Antworten entscheiden nicht zwischen ihnen.'];
@@ -181,51 +184,78 @@ function fixations({ level, leading }) {
     h('p', { class: 'muted small', style: 'margin:0.6rem 0 0' }, 'Das ist eine Deutung, kein Befund. Prüf selbst, was davon du an dir kennst.'));
 }
 
-function shiftText(profile, role) {
-  const shifts = roleShifts(profile, role.id);
-  if (!shifts.length) return 'Kein Unterschied zu deinem allgemeinen Bild.';
-  const list = (label, items) => items.length > 0 && `${label}: ${items.slice(0, 3).map(e => `${typeName(e.type)} (${signed(e.diff)})`).join(', ')}`;
-  return `Gegenüber deinem allgemeinen Bild ${[list('stärker', shifts.filter(e => e.diff > 0)), list('schwächer', shifts.filter(e => e.diff < 0))].filter(Boolean).join('; ')}.`;
+function shiftText(profile, view) {
+  const list = shifts(profile, view.answers);
+  if (!list.length) return 'Kein Unterschied zu deinem allgemeinen Bild.';
+  const part = (label, items) => items.length > 0 && `${label}: ${items.slice(0, 3).map(e => `${typeName(e.type)} (${signed(e.diff)})`).join(', ')}`;
+  return `Gegenüber deinem allgemeinen Bild ${[part('stärker', list.filter(e => e.diff > 0)), part('schwächer', list.filter(e => e.diff < 0))].filter(Boolean).join('; ')}.`;
 }
 
-function roleCard(s) {
-  const p = roleProgress(s.profile, s.role.id);
-  const result = certainty(answersOf(s));
-  const general = certainty(s.profile.answers);
+const cardTitle = (s, text = s.label) => h('h2', { style: 'margin:0;display:flex;align-items:center;gap:0.5rem' }, legendKey(s.slot), h('span', {}, text));
+
+// Fewer pairs say nothing about a role or condition as a whole.
+const MIN_PAIRS = 3;
+
+function viewCard(s) {
+  const { view, profile } = s;
+  const result = certainty(view.answers);
+  const general = certainty(profile.answers);
   const same = result.level === general.level && result.leading.join() === general.leading.join();
-  return h('article', { class: `card stack verdict-card role-card series-${s.slot + 1}`, 'data-level': result.level },
-    h('h2', { style: 'margin:0;display:flex;align-items:center;gap:0.5rem' }, legendKey(s.slot), h('span', {}, s.label)),
-    p.answered === 0
-      ? h('p', { class: 'verdict' }, 'Für diese Rolle ist noch nichts beantwortet. Die Kurve gleicht deshalb dem allgemeinen Bild.')
-      : [
-        h('p', { class: 'verdict' }, ...[verdictText(result, s.role)].flat()),
-        h('p', { class: 'role-shifts', style: 'margin:0' }, shiftText(s.profile, s.role)),
-        same ? null : fixations(result),
-      ],
-    h('p', { class: 'muted small', style: 'margin:0' }, `Beruht auf ${p.answered} von ${PAIRS.length} Vergleichen, die du für diese Rolle neu beantwortet hast. Alles Übrige stammt aus den allgemeinen Antworten. Deshalb fallen die Unterschiede eher klein aus.`));
+  const basis = `Beruht auf ${view.count} von ${PAIRS.length} Vergleichen. Alles Übrige stammt aus den allgemeinen Antworten, deshalb fallen die Unterschiede eher klein aus.`;
+  return h('article', { class: `card stack verdict-card view-card series-${s.slot + 1}`, 'data-level': result.level, 'data-kind': view.kind },
+    cardTitle(s),
+    h('p', { class: 'verdict' }, ...(view.count < MIN_PAIRS ? ['Noch zu wenige Vergleiche für eine Aussage.'] : [verdictText(result, view)].flat())),
+    h('p', { class: 'view-shifts', style: 'margin:0' }, shiftText(profile, view)),
+    same || view.count < MIN_PAIRS ? null : fixations(result),
+    h('p', { class: 'muted small', style: 'margin:0' }, view.kind === 'unmet' ? `${basis} Diese Kurve ist das Gegenstück zu „Bedingung erfüllt“.` : basis));
 }
 
-// Undecided pairs, but no roles yet: point to that step.
-function roleInvitation(s) {
-  const n = undecidedPairs(s.profile.answers).length;
-  if (!s.stored || s.progress.open || !n || rolesOf(s.profile).length) return null;
-  return h('p', { class: 'role-invitation', style: 'margin:0' },
-    `${n === 1 ? 'Ein Vergleich ist' : `${n} Vergleiche sind`} unentschieden. `,
-    h('a', { href: `test.html?p=${encodeURIComponent(s.profile.id)}&b=rollen` }, 'Für einzelne Rollen beantworten'));
+function patternText(profile) {
+  const { total, enough, top, agrees } = reasonPattern(profile);
+  if (!enough) return `Bisher ${total === 1 ? 'ist eine dieser Fragen' : `sind ${total} dieser Fragen`} genannt. Für ein Muster ist das zu wenig.`;
+  if (!top) return 'Keine dieser Fragen sticht deutlich hervor.';
+  return [`Am häufigsten entscheidet: „${CONDITIONS[top - 1].question}“ Das ist das Anliegen von `, h('strong', {}, `Typ ${typeName(top)}`),
+    agrees ? '. Es passt zu deinen übrigen Antworten.' : `. Deine übrigen Antworten legen das nicht nahe. Lies die Beschreibung von Typ ${top} trotzdem: Vielleicht ist es ein Motiv, das man deinem Verhalten nicht ansieht.`];
+}
+
+// What tips the scales, and the rules in the person's own situations.
+function conditionCard(s) {
+  const undecided = undecidedPairs(s.profile.answers);
+  if (!undecided.length) return null;
+  const rules = undecided.map(q => ({ q, rule: ruleOf(s.profile, q) })).filter(e => e.rule.length);
+  const { counts, total } = reasonPattern(s.profile);
+  const named = CONDITIONS.map((c, i) => ({ ...c, count: counts[i] })).filter(c => c.count).sort((a, b) => b.count - a.count || a.type - b.type);
+  const open = openFollowUps(s.profile).length;
+  const next = nextFollowUp(s.profile);
+  return h('article', { class: `card stack condition-card series-${s.slot + 1}` },
+    cardTitle(s, 'Worauf es bei dir ankommt'),
+    h('p', { style: 'margin:0' }, `Bei ${undecided.length} von ${PAIRS.length} Vergleichen hast du „kommt darauf an“ gewählt.`),
+    total > 0 && h('div', {},
+      h('h3', {}, 'Was den Ausschlag gibt'),
+      h('ul', { class: 'shares' }, ...named.map(c => h('li', {},
+        h('span', {}, c.question),
+        h('span', { class: 'share-bar', style: `width:${Math.round((c.count / named[0].count) * 100)}%`, 'aria-hidden': 'true' }),
+        h('b', {}, `${c.count}×`)))),
+      h('p', { class: 'reason-pattern', style: 'margin:0.6rem 0 0' }, ...[patternText(s.profile)].flat()),
+      h('p', { class: 'muted small', style: 'margin:0.3rem 0 0' }, 'Dass eine Frage zu einem Typ gehört, ist eine Annahme. Sie zählt deshalb nicht zum Gesamtwert.')),
+    rules.length > 0 && h('details', { open: rules.length <= 5 },
+      h('summary', {}, `Deine Wenn-dann-Regeln (${rules.length})`),
+      h('ul', { class: 'rules' }, ...rules.map(({ q, rule }) => h('li', {}, h('strong', {}, q.situation),
+        ...rule.map(r => h('p', {}, h('em', {}, `${r.when}: `), r.text)))))),
+    open > 0 && h('p', { class: 'follow-up-link', style: 'margin:0' }, `${open === 1 ? 'Eine Nachfrage dazu ist' : `${open} Nachfragen dazu sind`} noch offen. `,
+      s.stored && h('a', { href: `test.html?p=${encodeURIComponent(s.profile.id)}&b=${SHEETS.find(e => e.questions.includes(next)).key}` }, 'Beantworten')));
 }
 
 function verdictCard(s) {
-  if (s.role) return roleCard(s);
   const result = certainty(s.profile.answers);
   const hints = answerHints(s.profile.answers);
   const choice = choiceText(s.profile, result);
   const order = result.shares.map((share, i) => ({ type: i + 1, share })).filter(e => e.share >= 0.05).sort((a, b) => b.share - a.share);
   return h('article', { class: `card stack verdict-card series-${s.slot + 1}`, 'data-level': result.level },
-    h('h2', { style: 'margin:0;display:flex;align-items:center;gap:0.5rem' }, legendKey(s.slot), h('span', {}, s.label)),
+    cardTitle(s),
     h('p', { class: 'verdict' }, ...[verdictText(result)].flat()),
     choice && h('p', { class: 'verdict-choice', style: 'margin:0' }, ...[choice].flat()),
     fixations(result),
-    roleInvitation(s),
     result.level !== 'none' && h('div', {},
       h('h3', {}, 'Liegt vorn in … % der Neuberechnungen'),
       h('ul', { class: 'shares' }, ...order.map(({ type, share }) => h('li', {},
@@ -307,7 +337,7 @@ try {
   if (start) {
     const key = `db:${start.id}`;
     select(key);
-    for (const e of entries()) if (e.parent === key && roleProgress(start, e.role.id).answered) select(e.key);
+    for (const e of entries()) if (e.parent === key) select(e.key);
   }
   render();
   db.onChange(load);

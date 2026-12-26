@@ -5,23 +5,26 @@
 | Datei | Aufgabe |
 |---|---|
 | `index.html`, `app.js` | Profile mit Fortschritt: anlegen, fortsetzen, speichern, umbenennen, duplizieren, löschen |
-| `test.html`, `test.js` | sechs Seiten Aussagen, vier Seiten Vergleiche, Rollen mit eigenen Seiten, Selbstabgleich, Fortschrittsleiste |
+| `test.html`, `test.js` | sechs Seiten Aussagen, vier Seiten Vergleiche mit Nachfrage, Selbstabgleich, Fortschrittsleiste |
 | `auswertung.html`, `auswertung.js` | Ergebnis mit Sicherheit und Hinweisen, Radar, Wertetabelle, Typbeschreibungen |
 | `info.html`, `info.js` | Methode, Grenzen, Datenschutz, Lizenz, Herkunft jeder Aussage |
 | `lib/items.js` | Aussagen und Vergleiche, Seitenaufteilung (reine Daten) |
 | `lib/types.js` | Namen und Beschreibungen der Typen (reine Daten) |
 | `lib/scoring.js` | Werte, Bootstrap, Kandidaten, Hinweise (rein, Node-getestet) |
-| `lib/roles.js` | Rollen: unentschiedene Vergleiche, Antworten je Rolle, Seitenfolge, nächster Schritt (rein, Node-getestet) |
+| `lib/conditions.js` | „Kommt darauf an“: Bedingungen, Rollen, Regeln, Kurven daneben, nächster Schritt (rein, Node-getestet) |
 | `lib/profiles.js` | Profil anlegen/ändern, „Stand speichern“, Datei zum Vergleich lesen |
 | `lib/radar.js` | SVG-Radar im Enneagramm-Symbol, für Werte 0…100 oder für Unterschiede (`range`) |
 
-Einziger gesicherter Store: `profiles` = `{ id, name, testVersion, answers, choice, roles, roleAnswers, createdAt, updatedAt }`.
-`answers` ordnet Ids Zahlen zu: `a5c` (Typ 5, dritte Aussage) 0…4, `w45` (links Typ 4, rechts Typ 5) 0…4, 2 = unentschieden.
+Einziger gesicherter Store: `profiles` = `{ id, name, testVersion, answers, choice, roles, roleAnswers, conditions, createdAt, updatedAt }`.
+`answers` ordnet Ids Zahlen zu: `a5c` (Typ 5, dritte Aussage) 0…4, `w45` (links Typ 4, rechts Typ 5) 0…4, 2 = kommt darauf an.
 Ids mit `v` stammen aus den Satzpaaren von Version 1.0.0. Sie bleiben gespeichert, werden aber nicht ausgewertet.
 `choice` ist der im Selbstabgleich gewählte Typ, 0 für „keine davon“, `null` solange offen.
 `roles` ordnet Rollen-Ids Namen zu, `roleAnswers` Schlüssel wie `<Rollen-Id>:w45` Zahlen 0…4. Beide sind flach, damit der
 Import je Schlüssel zusammenführt und keine Rollenantwort verliert. In älteren Profilen fehlen sie.
-Seiten stehen als `b=` in der URL: `1`…`10`, `rollen`, `rolle-<Id>-<Seite>`, `selbst`.
+`conditions` ordnet einem Vergleich `{ reason, then?, text? }` zu, z.B. `"w25": { "reason": "kraft", "then": 0 }`: Reichen Kraft
+und Zeit, gilt links (0), sonst rechts. `then` ist 0 oder 4. Der Import übernimmt so einen Eintrag nur als Ganzes.
+Alles davon zählt nur, solange der Vergleich selbst auf 2 steht. Rollenantworten ohne `reason` stammen aus Version 1.0.2.
+Seiten stehen als `b=` in der URL: `1`…`10`, `selbst`.
 Antworten werden mit `db.update()` (Lesen und Schreiben in einer Transaktion) geändert.
 
 ## Überblick
@@ -78,12 +81,13 @@ Das Menü zeigt dann „⬆️ Update installieren (bereit)".
 // data.json (im ZIP) bzw. die JSON-Exportdatei
 {
   "format": "<APP_ID>-backup",      // Erkennung nach Inhalt, fremde Backups werden abgelehnt
-  "schemaVersion": 2,               // neuer als die App → Ablehnung mit Update-Hinweis
+  "schemaVersion": 3,               // neuer als die App → Ablehnung mit Update-Hinweis
   "app": "Ennea-Typen", "appVersion": "1.0.0", "exportedAt": "2026-10-12T09:30:00.000Z",
   "stores": {
     "profiles": [
       { "id": "…", "name": "…", "testVersion": 1, "answers": { "a5c": 4, "w45": 0 }, "choice": 5,
-        "roles": { "r1…": "Beruf" }, "roleAnswers": { "r1…:w12": 4 }, "createdAt": "…", "updatedAt": "…" }
+        "roles": { "r1…": "Beruf" }, "roleAnswers": { "r1…:w12": 4 },
+        "conditions": { "w12": { "reason": "rolle" } }, "createdAt": "…", "updatedAt": "…" }
     ]
   }
 }
@@ -100,7 +104,7 @@ daraus wieder Blobs. Archive, die Finder neu gezippt hat (mit zusätzlicher Ordn
 | Schlüssel lokal unbekannt | hinzufügen | `+` angehakt |
 | Feld lokal leer, im Import gefüllt | ergänzen | `~ ergänzt: …` angehakt |
 | Feld unterschiedlich | Importwert übernehmen | `~ geändert: …` angehakt |
-| Feld ist ein Objekt (`answers`, `roles`, `roleAnswers`) | je Schlüssel zusammenführen, nur lokal Vorhandenes bleibt | wie oben |
+| Feld ist ein Objekt (`answers`, `roles`, `roleAnswers`, `conditions`) | je Schlüssel zusammenführen, nur lokal Vorhandenes bleibt | wie oben |
 | … und lokales `updatedAt` neuer | Importwert übernehmen, falls angehakt | **nicht** angehakt |
 | Feld im Import leer/fehlt | lokaler Wert bleibt | – |
 | Datensatz fehlt im Import | lokaler Datensatz bleibt | – |

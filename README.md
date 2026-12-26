@@ -22,8 +22,8 @@ Nach dem ersten Öffnen läuft die App ohne Netz. Die Daten hängen an der Adres
 - **Vergleiche gegen Wunschantworten:** Jeder Typ trifft einmal auf jeden anderen: eine Situation, zwei ähnlich
   annehmbare Reaktionen.
 - **Fixierungen und Blockaden:** Zu jedem Typ steht, woran er festhält und was dadurch zu kurz kommt.
-- **Rollen:** Was allgemein „unentschieden“ ist, lässt sich je Rolle noch einmal beantworten. Jede Rolle bekommt im Radar
-  eine eigene Kurve neben dem allgemeinen Bild.
+- **Kommt darauf an:** Die App fragt sofort nach, wovon es abhängt, und macht daraus Wenn-dann-Regeln und eigene Kurven im
+  Radar, auch je Rolle.
 - **Sichtbare Unsicherheit:** Liegen mehrere Typen gleichauf, nennt die App alle.
 - **Eigene Entscheidung:** Im Selbstabgleich wählst du ohne Nummern und Punktzahlen die passende Beschreibung.
 - **Keine Daten nach außen:** Antworten bleiben im Browser. Speichern und Vergleichen geht über Dateien.

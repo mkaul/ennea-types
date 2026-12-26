@@ -168,15 +168,13 @@ try {
   await evaluate(`document.getElementById('btn-next-open').click()`);
   step(await waitFor(`document.activeElement?.id === '${second}'`), '"Nächste offene Frage" springt auf Seite 2');
   await evaluate(`document.querySelectorAll('.sheet-tab')[2].click()`);
-  step(await waitFor(`document.getElementById('roles-locked')?.textContent.includes('81 Fragen')`), 'Rollen sind gesperrt, solange Fragen offen sind');
-  await evaluate(`document.querySelectorAll('.sheet-tab')[3].click()`);
   step(await waitFor(`document.getElementById('self-check-locked')?.textContent.includes('81 Fragen')`), 'Selbstabgleich ist gesperrt, solange Fragen offen sind');
   await evaluate(`document.querySelectorAll('.sheet-tab')[1].click()`);
   step(await waitFor(`document.querySelectorAll('.pair-texts').length === 9`), 'Vergleiche: neun Satzpaare je Seite');
   await evaluate(`document.querySelector('.question input[value="3"]').click()`);
   step(await waitFor(`document.querySelector('.question [data-side="right"]').classList.contains('is-preferred')`), 'Bevorzugter Satz ist markiert');
   await evaluate(`document.querySelector('.question input[value="2"]').click()`);
-  step(await waitFor(`!document.querySelector('.question .is-preferred') && !document.querySelector('.question').classList.contains('is-open')`), 'Unentschieden: beantwortet, kein Satz markiert');
+  step(await waitFor(`!document.querySelector('.question .is-preferred') && !document.querySelector('.question').classList.contains('is-open')`), 'Kommt darauf an: beantwortet, kein Satz markiert');
 
   // Complete the test for type 5, choose in the self-check, add a second profile.
   await evaluate(`(async () => {
@@ -197,7 +195,7 @@ try {
   await evaluate(`(async () => {
     const { createProfile } = await import('./lib/profiles.js');
     const { QUESTIONS } = await import('./lib/items.js');
-    await createProfile('Vergleich', Object.fromEntries(QUESTIONS.map(q => [q.id, 2])));
+    await createProfile('Vergleich', { answers: Object.fromEntries(QUESTIONS.map(q => [q.id, 2])) });
   })()`);
   await waitFor(`document.querySelectorAll('#pick-list input').length === 2`);
   await evaluate(`document.querySelector('#pick-list input:not(:checked)').click()`);
@@ -210,48 +208,68 @@ try {
   await evaluate(`document.querySelector('.radar-hit').focus()`);
   step(await waitFor(`!document.querySelector('.radar-tooltip').hidden`), 'Tooltip am Typ');
 
-  // Roles: eight undecided pairs → two roles → a curve each.
+  // "It depends": the follow-up opens in the same card.
   await evaluate(`(async () => {
     const { db } = await import('./lib/db.js');
-    const { profileWithRoles } = await import('./tests/suite.js');
-    const all = await db.getAll('profiles');
-    const p = all.find(e => e.name === 'Offline-Test');
-    await db.put('profiles', { ...p, answers: profileWithRoles().answers, choice: null });
+    const { answersFor } = await import('./tests/suite.js');
+    const p = (await db.getAll('profiles')).find(e => e.name === 'Offline-Test');
+    await db.put('profiles', { ...p, answers: answersFor(5), choice: null });
   })()`);
   const own = () => evaluate(`import('./lib/db.js').then(m => m.db.getAll('profiles')).then(r => JSON.stringify(r.find(e => e.name === 'Offline-Test')))`).then(JSON.parse);
-  await open(base + 'auswertung.html' + profileUrl);
-  step(await waitFor(`document.querySelector('.role-invitation a')?.href.endsWith('b=rollen')`), 'Auswertung lädt zu den Rollen ein');
-  await open(base + 'test.html' + profileUrl);
-  step(await waitFor(`document.getElementById('roles-intro')?.textContent.includes('8 von 36')`), 'Nach allen Fragen: Schritt Rollen, 8 unentschieden');
-  step(await evaluate(`document.getElementById('btn-forward').textContent.startsWith('Ohne Rollen')`), 'Rollen lassen sich überspringen');
-  await evaluate(`[...document.querySelectorAll('#role-ideas button')].find(b => b.textContent.includes('Beruf')).click()`);
-  await waitFor(`document.querySelectorAll('#role-list li').length === 1`);
-  await evaluate(`document.querySelector('#role-form input').value = 'Chor'; document.getElementById('role-form').requestSubmit()`);
-  step(await waitFor(`document.querySelectorAll('#role-list li').length === 2 && document.querySelector('#role-form input').value === ''`), 'Zwei Rollen angelegt, vorgeschlagen und eigene');
-  await sleep(300);
-  await evaluate(`document.getElementById('btn-forward').click()`);
-  step(await waitFor(`document.getElementById('sheet-title').textContent.includes('„Beruf“') && document.querySelectorAll('.question.is-open').length === 8`), 'Rolle Beruf: nur die acht unentschiedenen Vergleiche');
-  await evaluate(`document.querySelectorAll('.question').forEach(q => q.querySelector('input[value="' + (q.id.endsWith('8') ? 4 : 0) + '"]').click())`);
-  step(await waitFor(`document.querySelectorAll('.question.is-open').length === 0`), 'Rolle Beruf beantwortet');
+  const card = n => `document.querySelectorAll('.question')[${n}]`;
+  const press = (n, key) => evaluate(`${card(n)}.querySelector('.follow-up [data-key="${key}"]').click()`);
+  await open(base + 'test.html' + profileUrl + '&b=8');
+  await waitFor(`document.querySelectorAll('.question').length === 9`);
+  step(await evaluate(`[...document.querySelectorAll('.follow-up')].every(e => e.hidden)`), 'Ohne „kommt darauf an“ keine Nachfrage');
+  await evaluate(`${card(0)}.querySelector('input[value="2"]').click()`);
+  step(await waitFor(`${card(0)}.querySelectorAll('.reasons button').length === 12`), '„Kommt darauf an“ öffnet die Nachfrage in derselben Karte');
+  await press(0, 'kraft');
+  await press(0, 'then-0');
+  step(await waitFor(`${card(0)}.querySelector('.follow-up-rule')?.textContent.startsWith('Wenn Kraft und Zeit reichen: ' + ${card(0)}.querySelector('[data-side="left"]').textContent)`), 'Zwei Antippen, dann steht die Regel da');
+  await press(0, 'edit');
+  await press(0, 'person');
+  await press(0, 'then-4');
+  await evaluate(`${card(1)}.querySelector('input[value="2"]').click()`);
+  await press(1, 'anderes');
+  await evaluate(`(() => { const e = ${card(1)}.querySelector('.follow-up input'); e.focus(); e.value = 'ich ausgeschlafen bin'; })()`);
+  await press(1, 'then-0');
+  await evaluate(`${card(2)}.querySelector('input[value="2"]').click()`);
+  await press(2, 'rolle');
+  await press(2, 'idea-Beruf');
+  await waitFor(`${card(2)}.querySelectorAll('.role-row').length === 1`);
+  await evaluate(`(() => { const f = ${card(2)}.querySelector('form'); f.querySelector('input').value = 'Chor'; f.requestSubmit(); })()`);
+  step(await waitFor(`${card(2)}.querySelectorAll('.role-row').length === 2`), 'Rollen gleich in der Nachfrage angelegt');
+  await evaluate(`${card(2)}.querySelectorAll('.role-row')[0].querySelectorAll('button')[0].click()`);
+  await evaluate(`${card(2)}.querySelectorAll('.role-row')[1].querySelectorAll('button')[1].click()`);
+  await press(2, 'done');
+  await evaluate(`${card(3)}.querySelector('input[value="2"]').click()`);
+  await press(3, 'rolle');
+  step(await waitFor(`${card(3)}.querySelectorAll('.role-row').length === 2`), 'Bekannte Rollen stehen beim nächsten Vergleich bereit');
+  await evaluate(`${card(4)}.querySelector('input[value="2"]').click()`);
+  await press(4, 'keine');
   await sleep(500);
   const saved = await own();
-  step(Object.keys(saved.roleAnswers).length === 8 && Object.values(saved.answers).filter(v => v === 2).length >= 8, 'Rollenantworten getrennt gespeichert, allgemeine unverändert');
+  step(JSON.stringify(Object.values(saved.conditions)) === JSON.stringify([{ reason: 'person', then: 4 }, { reason: 'anderes', text: 'ich ausgeschlafen bin', then: 0 }, { reason: 'rolle' }, { reason: 'rolle' }, { reason: 'keine' }]), 'Bedingungen gespeichert, Änderung übernommen');
+  step(await evaluate(`document.getElementById('progress-counts').textContent.includes('1 Nachfrage offen')`), 'Offene Nachfrage steht in der Fortschrittsleiste');
+  await open(base + 'test.html' + profileUrl + '&b=1');
+  await waitFor(`document.querySelectorAll('.question').length === 9`);
   await evaluate(`document.getElementById('btn-next-open').click()`);
-  step(await waitFor(`document.getElementById('sheet-title').textContent.includes('„Chor“') && document.activeElement?.classList.contains('question')`), '"Nächste offene Frage" springt zur nächsten Rolle');
+  step(await waitFor(`document.activeElement === ${card(3)} && location.search.includes('b=8')`), '"Nächste offene Frage" führt zur offenen Nachfrage');
+  await evaluate(`document.querySelectorAll('.sheet-tab')[2].click()`);
+  step(await waitFor(`document.querySelectorAll('input[name="choice"]').length >= 4`), 'Offene Nachfragen sperren den Selbstabgleich nicht');
   await open(base + 'auswertung.html' + profileUrl);
-  step(await waitFor(`document.querySelectorAll('#chart .radar-area').length === 2 && document.getElementById('legend').textContent === 'AllgemeinBeruf'`), 'Radar: Kurve „Allgemein“ und Kurve „Beruf“ mit Legende');
-  step(await evaluate(`(() => { const c = [...document.querySelectorAll('#legend .radar-line')].map(e => getComputedStyle(e).stroke); return c.length === 2 && c[0] !== c[1]; })()`), 'Rollen haben verschiedene Farben');
-  step(await evaluate(`document.querySelector('.role-shifts').textContent.includes('8 · Bestimmen (+25)')`), 'Unterschied der Rolle zum allgemeinen Bild');
-  step(await evaluate(`!document.getElementById('role-chart-card').hidden && document.querySelectorAll('#role-chart .radar-area').length === 1 && document.getElementById('role-chart-help').textContent.includes('25 Punkte')`), 'Zweites Radar zeigt die Unterschiede vergrößert');
+  step(await waitFor(`document.getElementById('legend').textContent === 'AllgemeinBedingung erfülltBedingung nicht erfülltBeruf' + 'Chor' && document.querySelectorAll('#chart .radar-area').length === 5`), 'Radar: allgemein, erfüllt, nicht erfüllt und zwei Rollen');
+  step(await evaluate(`new Set([...document.querySelectorAll('#legend .radar-line')].map(e => getComputedStyle(e).stroke)).size === 5`), 'Alle Kurven haben verschiedene Farben');
+  step(await evaluate(`!document.getElementById('view-chart-card').hidden && document.querySelectorAll('#view-chart .radar-area').length === 4`), 'Zweites Radar zeigt die Unterschiede vergrößert');
+  step(await evaluate(`document.querySelectorAll('.view-card').length === 4 && [...document.querySelectorAll('.view-card .verdict')].every(e => e.textContent.includes('zu wenige'))`), 'Kein führender Typ aus ein oder zwei Vergleichen');
+  step(await evaluate(`document.querySelectorAll('.rules li').length === 3 && document.querySelector('.rules').textContent.includes('Wenn ich ausgeschlafen bin: ')`), 'Wenn-dann-Regeln im Wortlaut');
+  step(await evaluate(`document.querySelector('.reason-pattern').textContent.includes('zu wenig') && document.querySelector('.follow-up-link a').href.endsWith('b=8')`), 'Kein Muster aus einer einzigen Antwort, Link zur offenen Nachfrage');
   step(await evaluate(`document.querySelector('.fixations').textContent.includes('Blockade')`), 'Fixierung und Blockade stehen beim Ergebnis');
-  await open(base + 'test.html' + profileUrl + '&b=rollen');
-  await waitFor(`document.querySelectorAll('#role-list li').length === 2`);
-  await evaluate(`document.querySelector('#role-list li:last-child [aria-label="Chor entfernen"]').click()`);
-  step(await waitFor(`document.querySelectorAll('#role-list li').length === 1`), 'Rolle ohne Antworten entfernt');
+  step(problems.length === 0, `Keine Konsolenfehler${problems.length ? `: ${problems.join(' | ')}` : ''}`);
 
   // Narrow phone: nothing may stick out sideways.
   await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: true }, sessionId);
-  for (const page of ['index.html', `test.html${profileUrl}&b=1`, `test.html${profileUrl}&b=8`, `test.html${profileUrl}&b=rollen`, `test.html${profileUrl}&b=selbst`, `auswertung.html${profileUrl}`, 'info.html', 'settings.html']) {
+  for (const page of ['index.html', `test.html${profileUrl}&b=1`, `test.html${profileUrl}&b=8`, `test.html${profileUrl}&b=selbst`, `auswertung.html${profileUrl}`, 'info.html', 'settings.html']) {
     await open(base + page);
     await waitFor(`!document.getElementById('test')?.hidden`);
     const width = await evaluate('document.documentElement.scrollWidth');

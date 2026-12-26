@@ -6,7 +6,7 @@ import { registerServiceWorker } from './lib/update.js';
 import { importBackup } from './lib/backup.js';
 import { createProfile, renameProfile, saveStand, sortByUpdate } from './lib/profiles.js';
 import { progress } from './lib/scoring.js';
-import { nextStep, openInRoles, rolesOf } from './lib/roles.js';
+import { nextStep, openFollowUps } from './lib/conditions.js';
 
 registerServiceWorker();
 mountHeaderMenu({ current: 'start' });
@@ -34,13 +34,11 @@ function profileItem(profile) {
   const p = progress(profile.answers);
   const next = {
     questions: p.answered ? 'Fortsetzen' : 'Beginnen',
-    roles: 'Weiter zu den Rollen',
-    'role-questions': 'Rollen fortsetzen',
+    'follow-ups': 'Nachfragen beantworten',
     'self-check': 'Zum Selbstabgleich',
     done: 'Antworten ansehen',
   }[nextStep(profile)];
-  const roles = rolesOf(profile);
-  const roleOpen = p.open ? 0 : openInRoles(profile);
+  const followUps = openFollowUps(profile).length;
   const action = (label, onclick) => h('button', { type: 'button', class: 'btn btn-small', onclick }, label);
   return h('li', { class: 'card stack' },
     h('div', { class: 'profile-head' },
@@ -50,7 +48,7 @@ function profileItem(profile) {
     h('div', { class: 'progress-text' },
       h('strong', {}, `${p.percent} % beantwortet`),
       h('span', { class: 'muted' }, p.open ? `${p.open} von ${p.total} Fragen offen` : 'alle Fragen beantwortet')),
-    roles.length > 0 && h('p', { class: 'muted small', style: 'margin:0' }, `Rollen: ${roles.map(r => r.name).join(', ')}${roleOpen ? ` · ${roleOpen} Antworten offen` : ''}`),
+    followUps > 0 && h('p', { class: 'muted small', style: 'margin:0' }, `${followUps === 1 ? 'Eine Nachfrage' : `${followUps} Nachfragen`} zu „kommt darauf an“ offen (freiwillig)`),
     h('div', { class: 'row' },
       h('a', { class: 'btn btn-primary', href: testUrl(profile.id) }, next),
       h('a', { class: 'btn', href: `auswertung.html?p=${encodeURIComponent(profile.id)}` }, 'Auswertung')),
@@ -70,7 +68,9 @@ async function rename(profile) {
 }
 
 async function duplicate(profile) {
-  await createProfile(`${profile.name} (Kopie)`, { ...profile.answers }, profile.choice ?? null, { ...profile.roles }, { ...profile.roleAnswers });
+  await createProfile(`${profile.name} (Kopie)`, structuredClone({
+    answers: profile.answers, choice: profile.choice, roles: profile.roles, roleAnswers: profile.roleAnswers, conditions: profile.conditions,
+  }));
   toast('Kopie angelegt – Änderungen daran lassen das Original unberührt.', { type: 'success' });
 }
 

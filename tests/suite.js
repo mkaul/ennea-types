@@ -9,8 +9,8 @@ import { STATEMENTS, PAIRS, SHEETS, QUESTIONS } from '../lib/items.js';
 import { TYPES } from '../lib/types.js';
 import { TYPE_NUMBERS, score, certainty, candidates, answerHints, progress, nextOpen, cleanAnswers, cleanChoice } from '../lib/scoring.js';
 import {
-  rolesOf, roleKey, undecidedPairs, roleAnswersOf, answersInRole, roleProgress, openInRoles, roleShifts, sheetsFor, nextOpenInRoles, nextStep,
-} from '../lib/roles.js';
+  CONDITIONS, rolesOf, roleKey, undecidedPairs, conditionOf, isResolved, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf, viewsOf, shifts, reasonPattern,
+} from '../lib/conditions.js';
 import { encodePng, pngInfo, drawDefaultIcon } from '../tools/png.js';
 
 // Archive written by macOS `zip -r` — folder entry, UTF-8 name "grüße.txt",
@@ -63,7 +63,8 @@ export function answersFor(type) {
   };
 }
 
-// Undecided in every pair of type 8; clearly type 8 at work, never at home.
+// "It depends" in every pair of type 8; clearly type 8 at work, never at home.
+// Like in version 1.0.2: role answers without a stored condition.
 export function profileWithRoles() {
   const answers = answersFor(5);
   const roleAnswers = {};
@@ -73,6 +74,13 @@ export function profileWithRoles() {
     roleAnswers[roleKey('home', q.id)] = q.right.type === 8 ? 0 : 4;
   }
   return { id: 'p', name: 'Rollen', answers, choice: null, roles: { job: 'Beruf', home: 'Familie' }, roleAnswers };
+}
+
+// The same pairs, type 8 whenever there is enough strength.
+export function profileWithConditions() {
+  const { answers } = profileWithRoles();
+  const conditions = Object.fromEntries(undecidedPairs(answers).map(q => [q.id, { reason: 'kraft', then: q.right.type === 8 ? 4 : 0 }]));
+  return { id: 'c', name: 'Bedingungen', answers, choice: null, conditions };
 }
 
 export const tests = [
@@ -245,8 +253,8 @@ export const tests = [
     assert.ok(PAIRS.every(q => q.situation && q.left.text && q.right.text && q.id === `w${q.left.type}${q.right.type}`), 'vollständig, Id passt zu den Typen');
   } },
 
-  { name: 'Seiten: 6 + 4 + Rollen + Selbstabgleich, je Aussagenseite jeder Typ einmal, Ids eindeutig', async run() {
-    assert.deepEqual(SHEETS.map(s => s.part), [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 4]);
+  { name: 'Seiten: 6 + 4 + Selbstabgleich, je Aussagenseite jeder Typ einmal, Ids eindeutig', async run() {
+    assert.deepEqual(SHEETS.map(s => s.part), [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3]);
     assert.deepEqual(SHEETS.flatMap(s => s.questions.map(q => q.id)), QUESTIONS.map(q => q.id));
     for (const s of SHEETS.filter(e => e.part === 1)) {
       assert.deepEqual(s.questions.map(q => q.type).sort(), TYPE_NUMBERS, `Seite ${s.page}:`);
@@ -294,7 +302,7 @@ export const tests = [
     assert.equal(score({ a1a: 4 })[0].total, 100, 'offene Fragen drücken den Wert nicht');
     assert.equal(score({ a1e: 4 })[0].total, 0, 'umgekehrte Aussage');
     assert.deepEqual(score({ w12: 4 }).slice(0, 2).map(e => e.pairs), [0, 100], 'klar rechts zählt für den rechten Typ');
-    assert.deepEqual(score({ w12: 2 }).slice(0, 2).map(e => e.pairs), [50, 50], 'unentschieden zählt für beide gleich');
+    assert.deepEqual(score({ w12: 2 }).slice(0, 2).map(e => e.pairs), [50, 50], '„kommt darauf an“ zählt für beide gleich');
     assert.deepEqual(cleanAnswers({ v12: 3 }), {}, 'Antworten auf die Paare aus Version 1.0.0 zählen nicht mehr');
     assert.deepEqual(cleanAnswers({ a1a: 4, a1b: 5, a1c: '3', w12: 4, w31: 1, w14: 5, fremd: 1, __proto__: 1 }), { a1a: 4, w12: 4 });
     assert.deepEqual([0, 5, 9, 10, -1, '3', null, undefined].map(cleanChoice), [0, 5, 9, null, null, null, null, null]);
@@ -336,76 +344,98 @@ export const tests = [
     assert.ok(answerHints(fill((q, i) => (q.left ? i % 4 : i % 2))).includes('disagreeing'));
     assert.ok(answerHints({ ...answersFor(3), ...Object.fromEntries(PAIRS.map(q => [q.id, 4])) }).includes('side'));
     const undecided = n => answerHints({ ...answersFor(3), ...Object.fromEntries(PAIRS.map((q, i) => [q.id, i < n ? 2 : 4])) });
-    assert.deepEqual(undecided(12), ['undecided'], 'ab einem Drittel unentschieden');
-    assert.deepEqual(undecided(11), ['side'], 'unentschieden zählt zu keiner Seite');
+    assert.deepEqual(undecided(12), ['undecided'], 'ab einem Drittel „kommt darauf an“');
+    assert.deepEqual(undecided(11), ['side'], '„kommt darauf an“ zählt zu keiner Seite');
     const flipped = answersFor(3);
     for (const q of PAIRS) flipped[q.id] = 4 - flipped[q.id];
     assert.deepEqual(answerHints(flipped), ['parts']);
   } },
 
-  { name: 'Rollen: nur unentschiedene Vergleiche, eigene Werte je Rolle', async run() {
-    const p = profileWithRoles();
-    assert.equal(undecidedPairs(p.answers).length, 8);
-    assert.deepEqual(rolesOf(p), [{ id: 'job', name: 'Beruf' }, { id: 'home', name: 'Familie' }]);
-    const pairsOf8 = id => score(id ? answersInRole(p, id) : p.answers)[7].pairs;
-    assert.deepEqual([pairsOf8(), pairsOf8('job'), pairsOf8('home')], [50, 100, 0]);
-    assert.deepEqual(score(answersInRole(p, 'job')).map(e => e.statements), score(p.answers).map(e => e.statements), 'Aussagen gelten für alle Rollen');
-    assert.deepEqual(roleShifts(p, 'job')[0], { type: 8, diff: 25 });
-    assert.deepEqual(roleShifts(p, 'home')[0], { type: 8, diff: -25 });
-    assert.deepEqual(answersInRole(p, 'fremd'), p.answers, 'ohne Rollenantworten wie allgemein');
-    assert.deepEqual(roleShifts(p, 'fremd'), []);
+  { name: 'Bedingungen: neun Fragen, eine je Typ, gleich gebaut', async run() {
+    assert.deepEqual(CONDITIONS.map(c => c.type), TYPE_NUMBERS);
+    assert.equal(new Set(CONDITIONS.map(c => c.id)).size, 9);
+    assert.ok(CONDITIONS.every(c => c.question.endsWith('?') && c.question.length <= 32 && /^Wenn .+[^.]$/.test(c.when)));
+    // Ids are stored in profiles.
+    assert.equal(CONDITIONS.map(c => c.id).join(), 'fair,person,erfolg,anliegen,kraft,verlass,lust,selbst,frieden');
+  } },
 
-    // Decided in general later on: the role's answer no longer counts.
+  { name: 'Bedingungen: zwei Kurven, Gesamtwert bleibt unverändert', async run() {
+    const p = profileWithConditions();
+    const views = viewsOf(p);
+    assert.deepEqual(views.map(v => [v.kind, v.count]), [['met', 8], ['unmet', 8]]);
+    assert.deepEqual([p.answers, ...views.map(v => v.answers)].map(a => score(a)[7].pairs), [50, 100, 0]);
+    assert.deepEqual(views.map(v => shifts(p, v.answers)[0]), [{ type: 8, diff: 25 }, { type: 8, diff: -25 }]);
+    assert.deepEqual(score(views[0].answers).map(e => e.statements), score(p.answers).map(e => e.statements), 'Aussagen gelten immer');
+    // Decided later on: the condition no longer counts, but stays stored.
     const [first] = undecidedPairs(p.answers);
     const decided = { ...p, answers: { ...p.answers, [first.id]: 1 } };
-    assert.equal(roleAnswersOf(decided, 'job')[first.id], undefined);
-    assert.equal(answersInRole(decided, 'job')[first.id], 1);
-
-    const broken = { ...p, roles: { a: 5, b: ' ', c: ' Chor ' }, roleAnswers: { [roleKey('c', first.id)]: 9 } };
-    assert.deepEqual(rolesOf(broken), [{ id: 'c', name: 'Chor' }]);
-    assert.deepEqual(roleAnswersOf(broken, 'c'), {}, 'ungültige Werte zählen nicht');
-    assert.deepEqual([rolesOf({}), rolesOf(undefined), openInRoles({ answers: {} })], [[], [], 0]);
+    assert.equal(conditionOf(decided, first.id), null);
+    assert.deepEqual(viewsOf(decided).map(v => [v.count, v.answers[first.id]]), [[7, 1], [7, 1]]);
+    assert.deepEqual([viewsOf({}), viewsOf(undefined), viewsOf({ answers: p.answers })], [[], [], []]);
   } },
 
-  { name: 'Rollen: Seitenfolge, offene Antworten und nächster Schritt', async run() {
-    const p = profileWithRoles();
-    const keys = profile => sheetsFor(profile).map(s => s.key);
-    assert.deepEqual(keys(p).slice(10), ['rollen', 'rolle-job-1', 'rolle-home-1', 'selbst']);
-    assert.deepEqual(keys({ ...p, answers: {} }).slice(10), ['rollen', 'selbst'], 'erst nach allen Fragen');
-    const many = { ...p, answers: { ...p.answers, ...Object.fromEntries(PAIRS.slice(0, 20).map(q => [q.id, 2])) } };
-    assert.equal(sheetsFor(many).filter(s => s.role?.id === 'job').length, Math.ceil(undecidedPairs(many.answers).length / 9));
+  { name: 'Bedingungen: Regeln im Wortlaut, eigene Worte, keine Seite', async run() {
+    const q = PAIRS.find(e => e.id === 'w25');
+    const rule = (condition, more = {}) => ruleOf({ answers: { w25: 2 }, conditions: { w25: condition }, ...more }, q);
+    assert.deepEqual(rule({ reason: 'person', then: 0 }), [{ when: 'Wenn mir die Person am Herzen liegt', text: q.left.text }, { when: 'Sonst', text: q.right.text }]);
+    assert.equal(rule({ reason: 'anderes', then: 4, text: 'wenn ich ausgeschlafen bin.' })[0].when, 'Wenn ich ausgeschlafen bin');
+    assert.equal(whenText({ reason: 'anderes', text: '' }), 'Wenn die Bedingung erfüllt ist');
+    assert.deepEqual(rule({ reason: 'keine' }), []);
+    const roles = { roles: { a: 'Beruf', b: 'Chor', c: 'Verein' }, roleAnswers: { [roleKey('a', 'w25')]: 4, [roleKey('b', 'w25')]: 1, [roleKey('c', 'w25')]: 2 } };
+    assert.deepEqual(rule({ reason: 'rolle' }, roles), [{ when: 'Rolle Beruf', text: q.right.text }, { when: 'Rolle Chor', text: q.left.text }]);
+    // Another reason chosen later: role answers no longer count.
+    assert.deepEqual(viewsOf({ answers: { w25: 2 }, conditions: { w25: { reason: 'kraft', then: 0 } }, ...roles }).map(v => v.kind), ['met', 'unmet']);
+    for (const broken of [{ reason: 'x', then: 0 }, { reason: 'kraft', then: 3 }, { reason: 'kraft' }, { reason: 'anderes', text: 5 }, 'kraft', null]) assert.deepEqual(rule(broken), [], JSON.stringify(broken));
+  } },
 
-    assert.deepEqual(roleProgress(p, 'job'), { total: 8, answered: 8, open: 0 });
-    assert.equal(nextOpenInRoles(p), null);
-    const last = undecidedPairs(p.answers).at(-1).id;
-    const { [roleKey('job', last)]: _, ...rest } = p.roleAnswers;
-    const partly = { ...p, roleAnswers: rest };
-    assert.equal(openInRoles(partly), 1);
-    assert.deepEqual([nextOpenInRoles(partly).key, nextOpenInRoles(partly).sheet.key], [roleKey('job', last), 'rolle-job-1']);
-    assert.equal(nextOpenInRoles(partly, roleKey('home', last)).key, roleKey('job', last), 'springt zurück an den Anfang');
-
+  { name: 'Bedingungen: offene Nachfragen und nächster Schritt', async run() {
+    const p = profileWithConditions();
+    const ids = undecidedPairs(p.answers).map(q => q.id);
+    assert.deepEqual([openFollowUps(p).length, nextFollowUp(p), nextStep(p)], [0, null, 'self-check']);
+    const half = { ...p, conditions: { ...p.conditions, [ids[2]]: { reason: 'kraft' }, [ids[5]]: undefined, [ids[6]]: { reason: 'keine' } } };
+    assert.deepEqual(openFollowUps(half).map(q => q.id), [ids[2], ids[5]]);
+    assert.deepEqual([nextFollowUp(half).id, nextFollowUp(half, ids[2]).id, nextFollowUp(half, ids[5]).id], [ids[2], ids[5], ids[2]]);
+    assert.equal(isResolved(half, ids[6]), true, 'keine Seite passt');
     assert.equal(nextStep({ answers: {} }), 'questions');
-    assert.equal(nextStep({ ...p, roles: {} }), 'roles');
-    assert.equal(nextStep({ ...p, roles: {}, choice: 0 }), 'done', 'Rollen sind freiwillig');
-    assert.equal(nextStep(partly), 'role-questions');
-    assert.equal(nextStep(p), 'self-check');
-    assert.equal(nextStep({ ...p, choice: 5 }), 'done');
-    assert.equal(nextStep({ answers: answersFor(5), choice: null }), 'self-check', 'nichts unentschieden');
+    assert.equal(nextStep(half), 'follow-ups');
+    assert.equal(nextStep({ ...half, choice: 0 }), 'done', 'Nachfragen sind freiwillig');
+    assert.equal(nextStep({ answers: answersFor(5), choice: null }), 'self-check');
   } },
 
-  { name: 'Rollen: Export, Import und ältere Sicherungen', async run() {
-    const p = { ...entry('p'), ...profileWithRoles() };
+  { name: 'Bedingungen: was den Ausschlag gibt, erst ab genug Antworten', async run() {
+    const p = profileWithConditions();
+    assert.deepEqual([reasonPattern(p).total, reasonPattern(p).top, reasonPattern(p).agrees], [8, 5, true]);
+    const ids = undecidedPairs(p.answers).map(q => q.id);
+    const named = reasons => reasonPattern({ ...p, conditions: Object.fromEntries(reasons.map((reason, i) => [ids[i], { reason, then: 0 }])) });
+    assert.deepEqual([named(['kraft', 'kraft', 'kraft', 'kraft']).enough, named(['kraft', 'kraft', 'kraft', 'kraft']).top], [false, null], 'zu wenige');
+    assert.equal(named(['kraft', 'kraft', 'kraft', 'lust', 'lust', 'lust']).top, null, 'Gleichstand');
+    assert.equal(named(['kraft', 'kraft', 'lust', 'fair', 'person']).top, null, 'nur zweimal');
+    assert.deepEqual([named(['erfolg', 'erfolg', 'erfolg', 'lust', 'anderes', 'fair']).top, named(['erfolg', 'erfolg', 'erfolg', 'lust', 'anderes', 'fair']).agrees], [3, false]);
+  } },
+
+  { name: 'Rollen: eigene Kurve je Rolle, auch aus Version 1.0.2', async run() {
+    const p = profileWithRoles();
+    assert.deepEqual(viewsOf(p).map(v => [v.key, v.name, v.count, score(v.answers)[7].pairs]), [['role:job', 'Beruf', 8, 100], ['role:home', 'Familie', 8, 0]]);
+    assert.equal(openFollowUps(p).length, 0, 'gelten als beantwortet');
+    const broken = { ...p, roles: { a: 5, b: ' ', c: ' Chor ' }, roleAnswers: { [roleKey('c', 'w78')]: 9 } };
+    assert.deepEqual(rolesOf(broken), [{ id: 'c', name: 'Chor' }]);
+    assert.deepEqual(viewsOf(broken), []);
+  } },
+
+  { name: 'Bedingungen und Rollen: Export, Import und ältere Sicherungen', async run() {
+    const p = { ...entry('p'), ...profileWithRoles(), conditions: { w78: { reason: 'anderes', then: 0, text: 'ich Zeit habe' } } };
     const read = await readBackupFile(new File([await backupToZip(await collectBackup(memoryDb({ profiles: [p] })))], 'x.zip'));
     assert.deepEqual(read.stores.profiles, [p]);
-    // Two devices, each with a role of its own: both survive.
-    const other = { ...p, roles: { club: 'Verein' }, roleAnswers: { [roleKey('club', 'w78')]: 3 } };
+    // Two devices, each with something of its own: both survive.
+    const other = { ...p, roles: { club: 'Verein' }, roleAnswers: { [roleKey('club', 'w78')]: 3 }, conditions: { w58: { reason: 'lust', then: 4 } } };
     const [{ record }] = planStoreMerge([p], [other], { keyPath: 'id' }).changes;
     assert.deepEqual(Object.keys(record.roles), ['job', 'home', 'club']);
     assert.equal(Object.keys(record.roleAnswers).length, 17);
-    // Schema 1 knew no roles.
-    const old = await readBackupFile(new File([JSON.stringify({ format: BACKUP_FORMAT, schemaVersion: 1, stores: { profiles: [entry('a', { answers: { a1a: 4 } })] } })], 'x.json'));
-    assert.deepEqual([old.stores.profiles[0].answers, rolesOf(old.stores.profiles[0])], [{ a1a: 4 }, []]);
-    assert.equal(planStoreMerge([p], [entry('p')], { keyPath: 'id' }).changes.every(c => c.record.roles.job === 'Beruf'), true);
+    assert.deepEqual(Object.keys(record.conditions), ['w78', 'w58']);
+    for (const schemaVersion of [1, 2]) {
+      const old = await readBackupFile(new File([JSON.stringify({ format: BACKUP_FORMAT, schemaVersion, stores: { profiles: [entry('a', { answers: { a1a: 4 } })] } })], 'x.json'));
+      assert.deepEqual([old.stores.profiles[0].answers, viewsOf(old.stores.profiles[0])], [{ a1a: 4 }, []]);
+    }
   } },
 
   { name: 'Fortschritt: Prozent, offene Fragen, nächste offene', async run() {
