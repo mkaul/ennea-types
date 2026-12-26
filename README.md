@@ -1,10 +1,15 @@
-# Ennea-Typen
+# Enneagramm-Typen
 
 Ein freier Enneagramm-Selbsttest als Offline-App: 54 Aussagen, 36 Vergleiche und ein Selbstabgleich, dazu Profil,
-Vergleich mehrerer Personen und eine ehrliche Angabe, wie eindeutig das Ergebnis ist.
+Vergleich mehrerer Personen mittels Spinnenetzdiagramm (Radar-Chart) und eine ehrliche Angabe, wie eindeutig das Ergebnis ist.
 
 > **Nicht wissenschaftlich überprüft.** Der Test dient der Selbstreflexion. Er stellt keine Diagnose und ist für
 > Personalauswahl ungeeignet.
+
+## Related GitHub Repos: Web Apps mit Bezug zum Thema siehe 
+- [Enneagram-Explorer](https://ptandler.github.io/enneagram-explorer)
+- [Personality Co: Free, high-quality personality tests and resources](https://personality-co.github.io/tests/)
+- [Awesome Personality Tests](https://github.com/thewellfrog/awesome-personality-tests)
 
 ## Starten
 
