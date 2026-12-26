@@ -8,6 +8,9 @@ import { BACKUP_FORMAT, STORES } from '../lib/config.js';
 import { STATEMENTS, PAIRS, SHEETS, QUESTIONS } from '../lib/items.js';
 import { TYPES } from '../lib/types.js';
 import { TYPE_NUMBERS, score, certainty, candidates, answerHints, progress, nextOpen, cleanAnswers, cleanChoice } from '../lib/scoring.js';
+import {
+  rolesOf, roleKey, undecidedPairs, roleAnswersOf, answersInRole, roleProgress, openInRoles, roleShifts, sheetsFor, nextOpenInRoles, nextStep,
+} from '../lib/roles.js';
 import { encodePng, pngInfo, drawDefaultIcon } from '../tools/png.js';
 
 // Archive written by macOS `zip -r` — folder entry, UTF-8 name "grüße.txt",
@@ -58,6 +61,18 @@ export function answersFor(type) {
     })),
     ...Object.fromEntries(PAIRS.map((q, i) => [q.id, q.right.type === type ? 4 : q.left.type === type ? 0 : 1 + 2 * (i % 2)])),
   };
+}
+
+// Undecided in every pair of type 8; clearly type 8 at work, never at home.
+export function profileWithRoles() {
+  const answers = answersFor(5);
+  const roleAnswers = {};
+  for (const q of PAIRS.filter(e => [e.left.type, e.right.type].includes(8))) {
+    answers[q.id] = 2;
+    roleAnswers[roleKey('job', q.id)] = q.right.type === 8 ? 4 : 0;
+    roleAnswers[roleKey('home', q.id)] = q.right.type === 8 ? 0 : 4;
+  }
+  return { id: 'p', name: 'Rollen', answers, choice: null, roles: { job: 'Beruf', home: 'Familie' }, roleAnswers };
 }
 
 export const tests = [
@@ -230,8 +245,8 @@ export const tests = [
     assert.ok(PAIRS.every(q => q.situation && q.left.text && q.right.text && q.id === `w${q.left.type}${q.right.type}`), 'vollständig, Id passt zu den Typen');
   } },
 
-  { name: 'Seiten: 6 + 4 + Selbstabgleich, je Aussagenseite jeder Typ einmal, Ids eindeutig', async run() {
-    assert.deepEqual(SHEETS.map(s => s.part), [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3]);
+  { name: 'Seiten: 6 + 4 + Rollen + Selbstabgleich, je Aussagenseite jeder Typ einmal, Ids eindeutig', async run() {
+    assert.deepEqual(SHEETS.map(s => s.part), [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 4]);
     assert.deepEqual(SHEETS.flatMap(s => s.questions.map(q => q.id)), QUESTIONS.map(q => q.id));
     for (const s of SHEETS.filter(e => e.part === 1)) {
       assert.deepEqual(s.questions.map(q => q.type).sort(), TYPE_NUMBERS, `Seite ${s.page}:`);
@@ -242,12 +257,13 @@ export const tests = [
     assert.deepEqual([STATEMENTS[0].id, STATEMENTS[53].id, PAIRS[0].id, PAIRS[35].id], ['a1b', 'a7a', 'w45', 'w15']);
   } },
 
-  { name: 'Typtexte: vollständig, Porträts verraten weder Nummer noch Namen', async run() {
+  { name: 'Typtexte: vollständig, Texte im Selbstabgleich verraten weder Nummer noch Namen', async run() {
     assert.equal(TYPES.length, 9);
     for (const [i, t] of TYPES.entries()) {
-      for (const field of ['name', 'motive', 'strengths', 'pressure', 'question', 'contrast']) assert.ok(t[field], `Typ ${i + 1}: ${field}`);
+      for (const field of ['name', 'motive', 'strengths', 'pressure', 'question', 'contrast', 'fixation', 'block']) assert.ok(t[field], `Typ ${i + 1}: ${field}`);
       assert.equal(t.portrait.length, 2);
-      const portrait = t.portrait.join(' ');
+      assert.ok(/^Du glaubst insgeheim, .+\. Also .+\.$/.test(t.fixation), `Typ ${i + 1}: Aufbau der Fixierung`);
+      const portrait = [...t.portrait, t.fixation, t.block].join(' ');
       assert.ok(!/\bTyp\b|\d/.test(portrait), `Typ ${i + 1}: Nummer im Porträt`);
       assert.ok(!portrait.toLowerCase().includes(t.name.toLowerCase()), `Typ ${i + 1}: Name im Porträt`);
     }
@@ -325,6 +341,71 @@ export const tests = [
     const flipped = answersFor(3);
     for (const q of PAIRS) flipped[q.id] = 4 - flipped[q.id];
     assert.deepEqual(answerHints(flipped), ['parts']);
+  } },
+
+  { name: 'Rollen: nur unentschiedene Vergleiche, eigene Werte je Rolle', async run() {
+    const p = profileWithRoles();
+    assert.equal(undecidedPairs(p.answers).length, 8);
+    assert.deepEqual(rolesOf(p), [{ id: 'job', name: 'Beruf' }, { id: 'home', name: 'Familie' }]);
+    const pairsOf8 = id => score(id ? answersInRole(p, id) : p.answers)[7].pairs;
+    assert.deepEqual([pairsOf8(), pairsOf8('job'), pairsOf8('home')], [50, 100, 0]);
+    assert.deepEqual(score(answersInRole(p, 'job')).map(e => e.statements), score(p.answers).map(e => e.statements), 'Aussagen gelten für alle Rollen');
+    assert.deepEqual(roleShifts(p, 'job')[0], { type: 8, diff: 25 });
+    assert.deepEqual(roleShifts(p, 'home')[0], { type: 8, diff: -25 });
+    assert.deepEqual(answersInRole(p, 'fremd'), p.answers, 'ohne Rollenantworten wie allgemein');
+    assert.deepEqual(roleShifts(p, 'fremd'), []);
+
+    // Decided in general later on: the role's answer no longer counts.
+    const [first] = undecidedPairs(p.answers);
+    const decided = { ...p, answers: { ...p.answers, [first.id]: 1 } };
+    assert.equal(roleAnswersOf(decided, 'job')[first.id], undefined);
+    assert.equal(answersInRole(decided, 'job')[first.id], 1);
+
+    const broken = { ...p, roles: { a: 5, b: ' ', c: ' Chor ' }, roleAnswers: { [roleKey('c', first.id)]: 9 } };
+    assert.deepEqual(rolesOf(broken), [{ id: 'c', name: 'Chor' }]);
+    assert.deepEqual(roleAnswersOf(broken, 'c'), {}, 'ungültige Werte zählen nicht');
+    assert.deepEqual([rolesOf({}), rolesOf(undefined), openInRoles({ answers: {} })], [[], [], 0]);
+  } },
+
+  { name: 'Rollen: Seitenfolge, offene Antworten und nächster Schritt', async run() {
+    const p = profileWithRoles();
+    const keys = profile => sheetsFor(profile).map(s => s.key);
+    assert.deepEqual(keys(p).slice(10), ['rollen', 'rolle-job-1', 'rolle-home-1', 'selbst']);
+    assert.deepEqual(keys({ ...p, answers: {} }).slice(10), ['rollen', 'selbst'], 'erst nach allen Fragen');
+    const many = { ...p, answers: { ...p.answers, ...Object.fromEntries(PAIRS.slice(0, 20).map(q => [q.id, 2])) } };
+    assert.equal(sheetsFor(many).filter(s => s.role?.id === 'job').length, Math.ceil(undecidedPairs(many.answers).length / 9));
+
+    assert.deepEqual(roleProgress(p, 'job'), { total: 8, answered: 8, open: 0 });
+    assert.equal(nextOpenInRoles(p), null);
+    const last = undecidedPairs(p.answers).at(-1).id;
+    const { [roleKey('job', last)]: _, ...rest } = p.roleAnswers;
+    const partly = { ...p, roleAnswers: rest };
+    assert.equal(openInRoles(partly), 1);
+    assert.deepEqual([nextOpenInRoles(partly).key, nextOpenInRoles(partly).sheet.key], [roleKey('job', last), 'rolle-job-1']);
+    assert.equal(nextOpenInRoles(partly, roleKey('home', last)).key, roleKey('job', last), 'springt zurück an den Anfang');
+
+    assert.equal(nextStep({ answers: {} }), 'questions');
+    assert.equal(nextStep({ ...p, roles: {} }), 'roles');
+    assert.equal(nextStep({ ...p, roles: {}, choice: 0 }), 'done', 'Rollen sind freiwillig');
+    assert.equal(nextStep(partly), 'role-questions');
+    assert.equal(nextStep(p), 'self-check');
+    assert.equal(nextStep({ ...p, choice: 5 }), 'done');
+    assert.equal(nextStep({ answers: answersFor(5), choice: null }), 'self-check', 'nichts unentschieden');
+  } },
+
+  { name: 'Rollen: Export, Import und ältere Sicherungen', async run() {
+    const p = { ...entry('p'), ...profileWithRoles() };
+    const read = await readBackupFile(new File([await backupToZip(await collectBackup(memoryDb({ profiles: [p] })))], 'x.zip'));
+    assert.deepEqual(read.stores.profiles, [p]);
+    // Two devices, each with a role of its own: both survive.
+    const other = { ...p, roles: { club: 'Verein' }, roleAnswers: { [roleKey('club', 'w78')]: 3 } };
+    const [{ record }] = planStoreMerge([p], [other], { keyPath: 'id' }).changes;
+    assert.deepEqual(Object.keys(record.roles), ['job', 'home', 'club']);
+    assert.equal(Object.keys(record.roleAnswers).length, 17);
+    // Schema 1 knew no roles.
+    const old = await readBackupFile(new File([JSON.stringify({ format: BACKUP_FORMAT, schemaVersion: 1, stores: { profiles: [entry('a', { answers: { a1a: 4 } })] } })], 'x.json'));
+    assert.deepEqual([old.stores.profiles[0].answers, rolesOf(old.stores.profiles[0])], [{ a1a: 4 }, []]);
+    assert.equal(planStoreMerge([p], [entry('p')], { keyPath: 'id' }).changes.every(c => c.record.roles.job === 'Beruf'), true);
   } },
 
   { name: 'Fortschritt: Prozent, offene Fragen, nächste offene', async run() {

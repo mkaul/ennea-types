@@ -39,14 +39,36 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
   Reaktionen gegenüber, fünf Antworten von „klar links“ über „unentschieden“ bis „klar rechts“.
 - Die Reaktionen sollen sich in diesem Moment ausschließen. Echte Gegensätze sind nicht das Ziel, denn die neun Typen
   sind keine Gegensätze.
-- „Unentschieden“ zählt für beide Typen 50 Punkte. Ab einem Drittel solcher Antworten erscheint ein Hinweis.
+- „Unentschieden“ zählt für beide Typen 50 Punkte. Die Anleitung bittet, es bewusst zu wählen, wenn die Antwort von
+  Zusammenhang und Rolle abhängt. Ab einem Drittel solcher Antworten erscheint ein Hinweis.
 - Zustimmungstendenz spielt hier keine Rolle, und Wunschantworten fallen schwerer.
 - Reine Vergleichswerte sagen nichts über die Höhe eines Typs. Deshalb ergänzen sie Stufe 1 und ersetzen sie nicht.
 
-### Stufe 3: Selbstabgleich
+### Stufe 3: Rollen (freiwillig)
+
+- Nach allen 90 Fragen prüft die App, ob Vergleiche unentschieden sind. Wenn nicht, entfällt die Stufe.
+- Die Person nennt bis zu fünf Rollen und beantwortet je Rolle nur diese Vergleiche noch einmal. Auch dort ist
+  „unentschieden“ möglich.
+- Für die Kurve einer Rolle ersetzen ihre Antworten die unentschiedenen. Aussagen und entschiedene Vergleiche gelten
+  weiter. Offene Rollenantworten zählen wie „unentschieden“.
+- **Grenze:** Eine Rolle beruht auf wenigen Antworten, und jeder Typ kommt nur in acht Vergleichen vor. Die Unterschiede
+  sind deshalb klein. Die App nennt die Zahl der Antworten bei jeder Rolle. Ein zweites Radar zeigt nur die Unterschiede,
+  vergrößert und mit angegebenem Maßstab.
+- Wird ein Vergleich später allgemein entschieden, zählen die Rollenantworten dazu nicht mehr. Sie bleiben gespeichert.
+
+### Stufe 4: Selbstabgleich
 
 - Die App zeigt die Beschreibungen der naheliegenden Typen in zufälliger Reihenfolge und ohne Punktzahl.
 - Die Person wählt, was am besten passt, oder „keine davon“. Ihre Wahl steht im Ergebnis neben dem Testwert.
+
+### Fixierungen und Blockaden
+
+- Jede Typbeschreibung nennt eine Fixierung (befürchteter Mangel und die Gewohnheit, die ihn ausgleichen soll) und eine
+  Blockade (was dadurch ausbleibt). Aufbau und Tonfall sind bei allen neun gleich, damit keine besser wirkt.
+- Sie stehen im Selbstabgleich, in den Typbeschreibungen und beim Ergebnis, wenn höchstens drei Typen vorn liegen.
+- Die Begriffe gehören zur Enneagramm-Lehre, die Texte sind eigene. Ein Vortragsmitschnitt gab den Anstoß, Formulierungen
+  daraus wurden nicht übernommen.
+- Die App nennt das ausdrücklich eine Deutung.
 
 ## 4. Auswertung
 
@@ -67,7 +89,7 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 
 ## 6. Entscheidungen
 
-- Drei Stufen, Sprache Deutsch, Code MIT, Inhalte CC0, neutraler Name in den Lizenzdateien.
+- Vier Stufen, davon eine freiwillig, Sprache Deutsch, Code MIT, Inhalte CC0, neutraler Name in den Lizenzdateien.
 - Aus einer früheren eigenen App stammt nur selbst geschriebener Code (Offline-Gerüst, Speichern, Import, Radar).
 - Kein Bild mit typischen Figuren oder Gesichtern: Es würde die Antworten vor dem Test beeinflussen und Klischees
   verfestigen.

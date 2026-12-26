@@ -15,7 +15,7 @@
 // were closed — the app never switches versions under the user's hands.
 
 const APP_ID = 'ennea-typen';
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 
 const CACHE_PREFIX = `${APP_ID}-`;
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
@@ -49,6 +49,7 @@ const PRECACHE_URLS = [
   './lib/header-menu.js',
   './lib/items.js',
   './lib/scoring.js',
+  './lib/roles.js',
   './lib/profiles.js',
   './lib/radar.js',
   './lib/types.js',

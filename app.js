@@ -5,8 +5,8 @@ import { mountHeaderMenu } from './lib/header-menu.js';
 import { registerServiceWorker } from './lib/update.js';
 import { importBackup } from './lib/backup.js';
 import { createProfile, renameProfile, saveStand, sortByUpdate } from './lib/profiles.js';
-import { progress, cleanChoice } from './lib/scoring.js';
-import { SHEETS } from './lib/items.js';
+import { progress } from './lib/scoring.js';
+import { nextStep, openInRoles, rolesOf } from './lib/roles.js';
 
 registerServiceWorker();
 mountHeaderMenu({ current: 'start' });
@@ -32,9 +32,15 @@ function meter(percent) {
 
 function profileItem(profile) {
   const p = progress(profile.answers);
-  // The self-check can only be answered once all questions are.
-  const next = p.open ? (p.answered ? 'Fortsetzen' : 'Beginnen') : cleanChoice(profile.choice) === null ? 'Zum Selbstabgleich' : 'Antworten ansehen';
-  const url = p.open || next === 'Antworten ansehen' ? testUrl(profile.id) : `${testUrl(profile.id)}&b=${SHEETS.length}`;
+  const next = {
+    questions: p.answered ? 'Fortsetzen' : 'Beginnen',
+    roles: 'Weiter zu den Rollen',
+    'role-questions': 'Rollen fortsetzen',
+    'self-check': 'Zum Selbstabgleich',
+    done: 'Antworten ansehen',
+  }[nextStep(profile)];
+  const roles = rolesOf(profile);
+  const roleOpen = p.open ? 0 : openInRoles(profile);
   const action = (label, onclick) => h('button', { type: 'button', class: 'btn btn-small', onclick }, label);
   return h('li', { class: 'card stack' },
     h('div', { class: 'profile-head' },
@@ -44,8 +50,9 @@ function profileItem(profile) {
     h('div', { class: 'progress-text' },
       h('strong', {}, `${p.percent} % beantwortet`),
       h('span', { class: 'muted' }, p.open ? `${p.open} von ${p.total} Fragen offen` : 'alle Fragen beantwortet')),
+    roles.length > 0 && h('p', { class: 'muted small', style: 'margin:0' }, `Rollen: ${roles.map(r => r.name).join(', ')}${roleOpen ? ` · ${roleOpen} Antworten offen` : ''}`),
     h('div', { class: 'row' },
-      h('a', { class: 'btn btn-primary', href: url }, next),
+      h('a', { class: 'btn btn-primary', href: testUrl(profile.id) }, next),
       h('a', { class: 'btn', href: `auswertung.html?p=${encodeURIComponent(profile.id)}` }, 'Auswertung')),
     h('div', { class: 'row' },
       action('💾 Stand speichern', () => saveStand(profile.id)),
@@ -63,7 +70,7 @@ async function rename(profile) {
 }
 
 async function duplicate(profile) {
-  await createProfile(`${profile.name} (Kopie)`, { ...profile.answers }, profile.choice ?? null);
+  await createProfile(`${profile.name} (Kopie)`, { ...profile.answers }, profile.choice ?? null, { ...profile.roles }, { ...profile.roleAnswers });
   toast('Kopie angelegt – Änderungen daran lassen das Original unberührt.', { type: 'success' });
 }
 
