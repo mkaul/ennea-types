@@ -1,0 +1,19 @@
+{
+  "name": "ennea-typen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Freier Enneagramm-Selbsttest als Offline-App.",
+  "type": "module",
+  "scripts": {
+    "serve": "node tools/serve.mjs --port 8001",
+    "check": "node tools/check.mjs",
+    "bump": "node tools/bump.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "test": "node tests/run-node.mjs",
+    "test:browser": "node tools/test-browser.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT AND CC0-1.0"
+}

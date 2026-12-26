@@ -1,0 +1,104 @@
+// Start page: profiles with their progress; start, continue, save, delete.
+import { db } from './lib/db.js';
+import { h, toast, confirmDialog, formatDateTime } from './lib/ui.js';
+import { mountHeaderMenu } from './lib/header-menu.js';
+import { registerServiceWorker } from './lib/update.js';
+import { importBackup } from './lib/backup.js';
+import { createProfile, renameProfile, saveStand, sortByUpdate } from './lib/profiles.js';
+import { progress, cleanChoice } from './lib/scoring.js';
+import { SHEETS } from './lib/items.js';
+
+registerServiceWorker();
+mountHeaderMenu({ current: 'start' });
+
+const form = document.getElementById('new-form');
+const list = document.getElementById('profile-list');
+const empty = document.getElementById('empty');
+const intro = document.getElementById('intro');
+
+const testUrl = id => `test.html?p=${encodeURIComponent(id)}`;
+
+async function load() {
+  const profiles = sortByUpdate(await db.getAll('profiles'));
+  list.replaceChildren(...profiles.map(profileItem));
+  empty.hidden = profiles.length > 0;
+  return profiles;
+}
+
+function meter(percent) {
+  return h('div', { class: `meter${percent === 100 ? ' is-complete' : ''}`, 'aria-hidden': 'true' },
+    h('span', { style: `width:${percent}%` }));
+}
+
+function profileItem(profile) {
+  const p = progress(profile.answers);
+  // The self-check can only be answered once all questions are.
+  const next = p.open ? (p.answered ? 'Fortsetzen' : 'Beginnen') : cleanChoice(profile.choice) === null ? 'Zum Selbstabgleich' : 'Antworten ansehen';
+  const url = p.open || next === 'Antworten ansehen' ? testUrl(profile.id) : `${testUrl(profile.id)}&b=${SHEETS.length}`;
+  const action = (label, onclick) => h('button', { type: 'button', class: 'btn btn-small', onclick }, label);
+  return h('li', { class: 'card stack' },
+    h('div', { class: 'profile-head' },
+      h('span', { class: 'profile-name' }, profile.name),
+      h('span', { class: 'muted small' }, `zuletzt ${formatDateTime(profile.updatedAt)}`)),
+    meter(p.percent),
+    h('div', { class: 'progress-text' },
+      h('strong', {}, `${p.percent} % beantwortet`),
+      h('span', { class: 'muted' }, p.open ? `${p.open} von ${p.total} Fragen offen` : 'alle Fragen beantwortet')),
+    h('div', { class: 'row' },
+      h('a', { class: 'btn btn-primary', href: url }, next),
+      h('a', { class: 'btn', href: `auswertung.html?p=${encodeURIComponent(profile.id)}` }, 'Auswertung')),
+    h('div', { class: 'row' },
+      action('💾 Stand speichern', () => saveStand(profile.id)),
+      action('✏️ Umbenennen', () => rename(profile)),
+      action('⧉ Duplizieren', () => duplicate(profile)),
+      action('🗑️ Löschen', () => remove(profile))),
+  );
+}
+
+async function rename(profile) {
+  const input = h('input', { type: 'text', maxlength: '80', value: profile.name, 'aria-label': 'Name' });
+  const ok = await confirmDialog({ title: 'Profil umbenennen', body: input, confirmLabel: 'Speichern' });
+  const name = input.value.trim();
+  if (ok && name) await renameProfile(profile.id, name);
+}
+
+async function duplicate(profile) {
+  await createProfile(`${profile.name} (Kopie)`, { ...profile.answers }, profile.choice ?? null);
+  toast('Kopie angelegt – Änderungen daran lassen das Original unberührt.', { type: 'success' });
+}
+
+async function remove(profile) {
+  const ok = await confirmDialog({
+    title: 'Profil löschen?',
+    body: h('div', {},
+      h('p', {}, `„${profile.name}“ mit allen Antworten wird auf diesem Gerät gelöscht.`),
+      h('p', { class: 'muted small' }, 'Bereits gespeicherte Dateien bleiben erhalten.')),
+    confirmLabel: 'Löschen',
+    danger: true,
+  });
+  if (ok) await db.delete('profiles', profile.id);
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const profile = await createProfile(new FormData(form).get('name'));
+    location.href = testUrl(profile.id);
+  } catch (err) {
+    console.error(err);
+    toast(`Profil konnte nicht angelegt werden: ${err.message}`, { type: 'error', timeout: 8000 });
+  }
+});
+
+document.getElementById('btn-load').addEventListener('click', e => importBackup({ button: e.currentTarget }));
+
+// Re-render after writes from this page, the ☰ import, or another tab.
+db.onChange(load);
+load()
+  .then(profiles => { intro.open = profiles.length === 0; })
+  .catch(err => {
+    console.error(err);
+    toast(`Daten konnten nicht geladen werden: ${err.message}`, { type: 'error', timeout: 8000 });
+  });
+// Coming back with the browser's back button restores the page from cache.
+addEventListener('pageshow', e => { if (e.persisted) { form.reset(); load(); } });

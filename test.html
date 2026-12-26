@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de" translate="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Test – Ennea-Typen</title>
+  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: drei Schritte, Profil und Vergleich. Alle Antworten bleiben auf dem Gerät.">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+
+  <!-- iOS Home-Screen app -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ennea-Typen">
+
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f19" media="(prefers-color-scheme: dark)">
+
+  <!-- Critical CSS inline: the background is right from the first frame,
+       before style.css is parsed — no white flash, no dependency. -->
+  <style>
+    html { background: #f4f6fb; }
+    @media (prefers-color-scheme: dark) { html { background: #0b0f19; } }
+  </style>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="test.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="app-title" href="index.html">
+      <img src="icons/icon-192.png" alt="" width="30" height="30">
+      <span>Ennea-Typen</span>
+    </a>
+    <nav id="app-menu" aria-label="Hauptmenü"></nav>
+  </header>
+
+  <main class="container">
+    <p id="missing" class="card" hidden>Dieses Profil gibt es nicht (mehr). <a href="index.html">Zur Profilübersicht</a></p>
+
+    <div id="test" class="stack" hidden>
+      <h1 id="profile-name" style="margin:0"></h1>
+
+      <nav id="sheet-tabs" class="sheet-tabs" aria-label="Schritte"></nav>
+
+      <section class="card stack progress-sticky" aria-label="Fortschritt">
+        <div class="progress-text">
+          <strong id="progress-percent"></strong>
+          <span id="progress-counts" class="muted"></span>
+        </div>
+        <div id="progress-meter" class="meter" role="progressbar" aria-label="Beantwortete Fragen" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+        <div class="row">
+          <button type="button" class="btn btn-small" id="btn-next-open">Nächste offene Frage</button>
+          <button type="button" class="btn btn-small" id="btn-save">💾 Stand speichern</button>
+        </div>
+      </section>
+
+      <h2 id="sheet-title" style="margin:0.5rem 0 0"></h2>
+      <p id="sheet-help" class="muted small" style="margin:0"></p>
+      <div id="questions" class="question-list"></div>
+
+      <nav class="sheet-nav" aria-label="Blättern">
+        <button type="button" class="btn" id="btn-back">← Zurück</button>
+        <button type="button" class="btn btn-primary" id="btn-forward">Weiter →</button>
+      </nav>
+    </div>
+  </main>
+
+  <noscript><p class="container">Diese App benötigt JavaScript.</p></noscript>
+</body>
+</html>
