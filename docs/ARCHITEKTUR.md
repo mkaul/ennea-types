@@ -17,12 +17,13 @@
 
 Einziger gesicherter Store: `profiles` = `{ id, name, testVersion, answers, choice, roles, roleAnswers, conditions, createdAt, updatedAt }`.
 `answers` ordnet Ids Zahlen zu: `a5c` (Typ 5, dritte Aussage) 0…4, `w45` (links Typ 4, rechts Typ 5) 0…4, 2 = kommt darauf an.
-Ids mit `v` stammen aus den Satzpaaren von Version 1.0.0. Sie bleiben gespeichert, werden aber nicht ausgewertet.
+Vergleiche heißen `w…`, sieben später neu geschriebene `x…`. Antworten zu Ids, die es nicht mehr gibt (`v…` aus 1.0.0,
+`w34` und sechs weitere bis 2.0.0), bleiben gespeichert, werden aber nicht ausgewertet.
 `choice` ist der im Selbstabgleich gewählte Typ, 0 für „keine davon“, `null` solange offen.
 `roles` ordnet Rollen-Ids Namen zu, `roleAnswers` Schlüssel wie `<Rollen-Id>:w45` Zahlen 0…4. Beide sind flach, damit der
 Import je Schlüssel zusammenführt und keine Rollenantwort verliert. In älteren Profilen fehlen sie.
-`conditions` ordnet einem Vergleich `{ reason, then?, text? }` zu, z.B. `"w25": { "reason": "kraft", "then": 0 }`: Reichen Kraft
-und Zeit, gilt links (0), sonst rechts. `then` ist 0 oder 4. Der Import übernimmt so einen Eintrag nur als Ganzes.
+`conditions` ordnet einem Vergleich `{ reason, then?, text?, tone? }` zu, z.B. `"w25": { "reason": "kraft", "then": 0 }`: Reichen Kraft
+und Zeit, gilt links (0), sonst rechts. `then` ist 0 oder 4. `tone` (`good`, `neutral`, `bad`) gibt es nur bei eigenen Worten. Der Import übernimmt so einen Eintrag nur als Ganzes.
 Alles davon zählt nur, solange der Vergleich selbst auf 2 steht. Rollenantworten ohne `reason` stammen aus Version 1.0.2.
 Seiten stehen als `b=` in der URL: `1`…`10`, `selbst`.
 Antworten werden mit `db.update()` (Lesen und Schreiben in einer Transaktion) geändert.
@@ -81,7 +82,7 @@ Das Menü zeigt dann „⬆️ Update installieren (bereit)".
 // data.json (im ZIP) bzw. die JSON-Exportdatei
 {
   "format": "<APP_ID>-backup",      // Erkennung nach Inhalt, fremde Backups werden abgelehnt
-  "schemaVersion": 3,               // neuer als die App → Ablehnung mit Update-Hinweis
+  "schemaVersion": 4,               // neuer als die App → Ablehnung mit Update-Hinweis
   "app": "Ennea-Typen", "appVersion": "1.0.0", "exportedAt": "2026-10-12T09:30:00.000Z",
   "stores": {
     "profiles": [

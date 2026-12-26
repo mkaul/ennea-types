@@ -39,6 +39,9 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
   Reaktionen gegenüber, fünf Antworten von „klar links“ über „kommt darauf an“ bis „klar rechts“.
 - Die Reaktionen sollen sich in diesem Moment ausschließen. Echte Gegensätze sind nicht das Ziel, denn die neun Typen
   sind keine Gegensätze.
+- Jede Situation verlangt eine Handlung oder Reaktion. Rückblicke und Fragen nach dem, was einem wichtig ist, eignen sich
+  nicht: Beide Seiten können zugleich stimmen, und wovon das abhängt, lässt sich kaum sagen. Sieben Vergleiche wurden
+  deshalb nach Version 2.0.0 neu geschrieben (Ids mit `x`).
 - „Kommt darauf an“ zählt für beide Typen 50 Punkte. Ab einem Drittel solcher Antworten erscheint ein Hinweis.
 
 #### Nachfrage zu „kommt darauf an“
@@ -48,24 +51,31 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 - **Risiko:** Wer lernt, dass eine Antwort Nachfragen auslöst, wählt sie später seltener (Kreuter u. a. 2011). Deshalb
   genügen meist zwei Antippen, die Nachfrage ist freiwillig, klappt danach zu einem Satz zusammen, und die Anleitung
   kündigt sie an. Offene Nachfragen sperren nichts und lassen sich am Ende über „Nächste offene Frage“ nachholen.
-- **Erste Frage:** Worauf kommt es an? Neun Fragen, eine je Typ und gleich gebaut, dazu „Rolle“, „etwas anderes“ (eigene
-  Worte) und „keine Seite passt“. Die neun stehen in jedem Profil in anderer, aber gleichbleibender Reihenfolge.
+- **Erste Frage:** „Es kommt darauf an, ob …“ mit vier Bedingungen, die zur Situation passen, dazu „meine Rolle“, „etwas
+  anderes“ (eigene Worte) und „keine Seite passt“. Eine gemeinsame Liste für alle Situationen war gescheitert: „Bleibt es
+  friedlich?“ ergibt bei vielen keinen Sinn, und abstraktere Worte wären vage geworden.
+- **Gleiche Chancen:** Jede Bedingung gehört zu einem Typ (Tabelle). 36 mal vier Plätze ergeben genau 16 je Typ, ein Test
+  prüft das. Die Reihenfolge ist je Profil und Vergleich gemischt.
 - **Zweite Frage:** Welche Seite gilt, wenn das zutrifft? Sonst gilt die andere. Bei Rollen wählt man je Rolle eine Seite.
 - **Hintergrund:** Stabile Wenn-dann-Muster gelten in der Persönlichkeitsforschung als kennzeichnend für einen Menschen
   (Mischel & Shoda 1995). Die Verbindung mit dem Enneagramm ist eine eigene Annahme.
 
-| Typ | Frage | | Typ | Frage | | Typ | Frage |
+| Typ | Worum es geht | | Typ | Worum es geht | | Typ | Worum es geht |
 |---|---|---|---|---|---|---|---|
 | 1 | richtig und fair? | | 4 | bedeutet es mir etwas? | | 7 | habe ich Lust? |
 | 2 | liegt mir die Person am Herzen? | | 5 | reichen Kraft und Zeit? | | 8 | habe ich es in der Hand? |
 | 3 | Aussicht auf Erfolg? | | 6 | ist Verlass auf die anderen? | | 9 | bleibt es friedlich? |
 
 - **Auswertung, getrennt vom Gesamtwert:** Wenn-dann-Regeln im Wortlaut. Eine Kurve „Bedingung erfüllt“ und ihr Gegenstück
-  „nicht erfüllt“, über alle Bedingungen zusammen, weil eine einzelne auf zu wenigen Antworten beruht. Je Rolle eine Kurve.
+  „nicht erfüllt“, über alle Bedingungen zusammen, weil eine einzelne auf zu wenigen Antworten beruht. Damit
+  das zusammenpasst, ist „erfüllt“ immer der günstige Fall. Bei eigenen Worten fragt die Auswertungsseite danach: günstig, weder
+  noch oder ungünstig. Ungünstige zählen umgekehrt, „weder noch“ und offene stehen nur in den Regeln. Drei Stufen genügen,
+  weil die Kurve nur die Richtung braucht; eine feinere Skala würde Genauigkeit vortäuschen. Gefragt wird erst dort, weil
+  die eigenen Worte dann vor Augen stehen und der Fragebogen kurz bleibt. Je Rolle eine Kurve.
   Unter drei Vergleichen nennt die App dafür keinen führenden Typ.
-  Dazu, welche Frage am häufigsten entscheidet. Ein Muster nennt die App erst ab fünf Antworten, wenn eine Frage
-  mindestens dreimal, in 30 % der Fälle und häufiger als jede andere vorkommt.
-- **Grenzen:** Nicht jede Frage passt zu jeder Situation, und auf Kraft und Zeit achtet fast jeder einmal. Ob die Zuordnung
+  Dazu, welche Frage am häufigsten entscheidet, gemessen daran, wie oft sie zur Wahl stand. Ein Muster nennt die App erst ab fünf Antworten, wenn eine Frage
+  mindestens dreimal, in 30 % der Fälle, bei der Hälfte ihrer Gelegenheiten und häufiger als jede andere vorkommt.
+- **Grenzen:** Vier Bedingungen decken nicht alles ab, und auf Kraft und Zeit achtet fast jeder einmal. Ob die Zuordnung
   zu den Typen trägt, müsste eine Untersuchung zeigen. Erst dann dürfte sie in den Gesamtwert einfließen.
 
 ### Stufe 3: Selbstabgleich

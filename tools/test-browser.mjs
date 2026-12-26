@@ -222,12 +222,12 @@ try {
   await waitFor(`document.querySelectorAll('.question').length === 9`);
   step(await evaluate(`[...document.querySelectorAll('.follow-up')].every(e => e.hidden)`), 'Ohne „kommt darauf an“ keine Nachfrage');
   await evaluate(`${card(0)}.querySelector('input[value="2"]').click()`);
-  step(await waitFor(`${card(0)}.querySelectorAll('.reasons button').length === 12`), '„Kommt darauf an“ öffnet die Nachfrage in derselben Karte');
+  step(await waitFor(`${card(0)}.querySelectorAll('.follow-up button').length === 7`), '„Kommt darauf an“ öffnet die Nachfrage in derselben Karte');
   await press(0, 'kraft');
   await press(0, 'then-0');
-  step(await waitFor(`${card(0)}.querySelector('.follow-up-rule')?.textContent.startsWith('Wenn Kraft und Zeit reichen: ' + ${card(0)}.querySelector('[data-side="left"]').textContent)`), 'Zwei Antippen, dann steht die Regel da');
+  step(await waitFor(`${card(0)}.querySelector('.follow-up-rule')?.textContent.startsWith('Wenn ich die Kraft dafür habe: ' + ${card(0)}.querySelector('[data-side="left"]').textContent)`), 'Zwei Antippen, dann steht die Regel da');
   await press(0, 'edit');
-  await press(0, 'person');
+  await press(0, 'fair');
   await press(0, 'then-4');
   await evaluate(`${card(1)}.querySelector('input[value="2"]').click()`);
   await press(1, 'anderes');
@@ -249,7 +249,7 @@ try {
   await press(4, 'keine');
   await sleep(500);
   const saved = await own();
-  step(JSON.stringify(Object.values(saved.conditions)) === JSON.stringify([{ reason: 'person', then: 4 }, { reason: 'anderes', text: 'ich ausgeschlafen bin', then: 0 }, { reason: 'rolle' }, { reason: 'rolle' }, { reason: 'keine' }]), 'Bedingungen gespeichert, Änderung übernommen');
+  step(JSON.stringify(Object.values(saved.conditions)) === JSON.stringify([{ reason: 'fair', then: 4 }, { reason: 'anderes', text: 'ich ausgeschlafen bin', then: 0 }, { reason: 'rolle' }, { reason: 'rolle' }, { reason: 'keine' }]), 'Bedingungen gespeichert, Änderung übernommen');
   step(await evaluate(`document.getElementById('progress-counts').textContent.includes('1 Nachfrage offen')`), 'Offene Nachfrage steht in der Fortschrittsleiste');
   await open(base + 'test.html' + profileUrl + '&b=1');
   await waitFor(`document.querySelectorAll('.question').length === 9`);
@@ -265,6 +265,13 @@ try {
   step(await evaluate(`document.querySelectorAll('.rules li').length === 3 && document.querySelector('.rules').textContent.includes('Wenn ich ausgeschlafen bin: ')`), 'Wenn-dann-Regeln im Wortlaut');
   step(await evaluate(`document.querySelector('.reason-pattern').textContent.includes('zu wenig') && document.querySelector('.follow-up-link a').href.endsWith('b=8')`), 'Kein Muster aus einer einzigen Antwort, Link zur offenen Nachfrage');
   step(await evaluate(`document.querySelector('.fixations').textContent.includes('Blockade')`), 'Fixierung und Blockade stehen beim Ergebnis');
+  const tone = t => `[...document.querySelectorAll('.tone-options button')].find(b => b.dataset.key.endsWith('-${t}'))`;
+  const metCount = `[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('Bedingung erfüllt'))?.textContent`;
+  step(await evaluate(`document.querySelectorAll('.tone-row').length === 1 && ${metCount}.includes('1 Vergleich')`), 'Eigene Bedingung wird zum Einordnen angeboten und zählt noch nicht');
+  await evaluate(`${tone('bad')}.focus(); ${tone('bad')}.click()`);
+  step(await waitFor(`${tone('bad')}.getAttribute('aria-pressed') === 'true' && ${metCount}.includes('2 Vergleiche') && document.activeElement === ${tone('bad')}`), 'Als ungünstig eingeordnet: zählt für die Kurven, Fokus bleibt');
+  await sleep(300);
+  step((await own()).conditions.x14.tone === 'bad', 'Einordnung gespeichert');
   step(problems.length === 0, `Keine Konsolenfehler${problems.length ? `: ${problems.join(' | ')}` : ''}`);
 
   // Narrow phone: nothing may stick out sideways.

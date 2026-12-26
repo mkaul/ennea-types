@@ -7,10 +7,10 @@ import { h, toast, formatDateTime } from './lib/ui.js';
 import { mountHeaderMenu } from './lib/header-menu.js';
 import { registerServiceWorker } from './lib/update.js';
 import { pickFiles } from './lib/files.js';
-import { readProfiles, sortByUpdate } from './lib/profiles.js';
+import { readProfiles, sortByUpdate, setTone } from './lib/profiles.js';
 import { TYPES, TYPE_NAMES } from './lib/types.js';
 import { NONE, score, progress, certainty, answerHints, cleanChoice } from './lib/scoring.js';
-import { CONDITIONS, viewsOf, shifts, ruleOf, undecidedPairs, openFollowUps, nextFollowUp, reasonPattern } from './lib/conditions.js';
+import { CONDITIONS, viewsOf, shifts, ruleOf, undecidedPairs, openFollowUps, nextFollowUp, reasonPattern, ownConditions } from './lib/conditions.js';
 import { PAIRS, SHEETS } from './lib/items.js';
 import { renderRadar, legendKey, signed, SERIES_STYLES } from './lib/radar.js';
 
@@ -95,7 +95,10 @@ function pickRow({ key, profile, view, label }) {
     h('span', { class: 'muted small' }, state));
 }
 
+// Rebuilds the page from `stored`, `loaded` and `selected`; keyboard focus stays
+// on the same control.
 function render() {
+  const focused = document.activeElement?.dataset?.key;
   const all = entries();
   for (const key of [...selected.keys()]) if (!all.some(e => e.key === key)) selected.delete(key);
 
@@ -130,6 +133,7 @@ function render() {
   $('verdicts').replaceChildren(...series.flatMap(s => (s.view ? [viewCard(s)] : [verdictCard(s), conditionCard(s)])).filter(Boolean));
   renderValues(series);
   renderTypeValues(series);
+  if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
 }
 
 // These curves often lie close to the general one. This chart enlarges the
@@ -218,13 +222,47 @@ function patternText(profile) {
     agrees ? '. Es passt zu deinen übrigen Antworten.' : `. Deine übrigen Antworten legen das nicht nahe. Lies die Beschreibung von Typ ${top} trotzdem: Vielleicht ist es ein Motiv, das man deinem Verhalten nicht ansieht.`];
 }
 
+const TONE_LABELS = { good: 'günstig', neutral: 'weder noch', bad: 'ungünstig' };
+
+// Own words: only the person knows whether they name a favourable case.
+function toneQuestions(s) {
+  const own = s.stored ? ownConditions(s.profile) : [];
+  if (!own.length) return null;
+  const judge = async (entry, tone) => {
+    try {
+      await setTone(s.profile.id, entry.pairIds, tone);
+      stored = sortByUpdate(await db.getAll('profiles'));
+      // The first judgement may create these curves: show them at once.
+      const views = entries().filter(e => e.parent === s.key && (e.view.kind === 'met' || e.view.kind === 'unmet'));
+      if (tone !== 'neutral') for (const e of views) if (!selected.has(e.key)) select(e.key);
+      render();
+    } catch (err) {
+      console.error(err);
+      toast(`Die Einordnung wurde NICHT gespeichert: ${err.message}`, { type: 'error', timeout: 8000 });
+    }
+  };
+  return h('div', { class: 'tones' },
+    h('h3', {}, 'Deine eigenen Bedingungen'),
+    h('p', { class: 'muted small', style: 'margin:0' }, 'Ist das für dich eher ein günstiger oder ein ungünstiger Umstand? Danach zählt die Bedingung auch für die Kurven „erfüllt“ (günstig) und „nicht erfüllt“ (ungünstig). „Weder noch“ bleibt außen vor.'),
+    ...own.map(entry => h('div', { class: 'tone-row' },
+      h('span', {}, `${entry.when} …`),
+      h('div', { class: 'tone-options', role: 'group', 'aria-label': `${entry.when}: günstig oder ungünstig?` },
+        ...Object.entries(TONE_LABELS).map(([tone, label]) => h('button', {
+          type: 'button', class: 'btn btn-option', 'data-key': `tone-${s.profile.id}-${entry.pairIds[0]}-${tone}`,
+          'aria-pressed': String(entry.tone === tone), onclick: () => judge(entry, tone),
+        }, label))))));
+}
+
+// Lists of rules stay as they were opened or closed when the page is rebuilt.
+const rulesOpen = new Map();
+
 // What tips the scales, and the rules in the person's own situations.
 function conditionCard(s) {
   const undecided = undecidedPairs(s.profile.answers);
   if (!undecided.length) return null;
   const rules = undecided.map(q => ({ q, rule: ruleOf(s.profile, q) })).filter(e => e.rule.length);
-  const { counts, total } = reasonPattern(s.profile);
-  const named = CONDITIONS.map((c, i) => ({ ...c, count: counts[i] })).filter(c => c.count).sort((a, b) => b.count - a.count || a.type - b.type);
+  const { counts, offered, total } = reasonPattern(s.profile);
+  const named = CONDITIONS.map((c, i) => ({ ...c, count: counts[i], offered: offered[i] })).filter(c => c.count).sort((a, b) => b.count - a.count || a.type - b.type);
   const open = openFollowUps(s.profile).length;
   const next = nextFollowUp(s.profile);
   return h('article', { class: `card stack condition-card series-${s.slot + 1}` },
@@ -235,10 +273,11 @@ function conditionCard(s) {
       h('ul', { class: 'shares' }, ...named.map(c => h('li', {},
         h('span', {}, c.question),
         h('span', { class: 'share-bar', style: `width:${Math.round((c.count / named[0].count) * 100)}%`, 'aria-hidden': 'true' }),
-        h('b', {}, `${c.count}×`)))),
+        h('b', {}, `${c.count} von ${c.offered}`)))),
       h('p', { class: 'reason-pattern', style: 'margin:0.6rem 0 0' }, ...[patternText(s.profile)].flat()),
-      h('p', { class: 'muted small', style: 'margin:0.3rem 0 0' }, 'Dass eine Frage zu einem Typ gehört, ist eine Annahme. Sie zählt deshalb nicht zum Gesamtwert.')),
-    rules.length > 0 && h('details', { open: rules.length <= 5 },
+      h('p', { class: 'muted small', style: 'margin:0.3rem 0 0' }, '„3 von 5“ heißt: Diese Frage stand fünfmal zur Wahl und gab dreimal den Ausschlag. Dass sie zu einem Typ gehört, ist eine Annahme. Sie zählt deshalb nicht zum Gesamtwert.')),
+    toneQuestions(s),
+    rules.length > 0 && h('details', { open: rulesOpen.get(s.key) ?? rules.length <= 5, ontoggle: e => rulesOpen.set(s.key, e.target.open) },
       h('summary', {}, `Deine Wenn-dann-Regeln (${rules.length})`),
       h('ul', { class: 'rules' }, ...rules.map(({ q, rule }) => h('li', {}, h('strong', {}, q.situation),
         ...rule.map(r => h('p', {}, h('em', {}, `${r.when}: `), r.text)))))),

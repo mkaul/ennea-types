@@ -9,7 +9,7 @@ import { STATEMENTS, PAIRS, SHEETS, QUESTIONS } from '../lib/items.js';
 import { TYPES } from '../lib/types.js';
 import { TYPE_NUMBERS, score, certainty, candidates, answerHints, progress, nextOpen, cleanAnswers, cleanChoice } from '../lib/scoring.js';
 import {
-  CONDITIONS, rolesOf, roleKey, undecidedPairs, conditionOf, isResolved, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf, viewsOf, shifts, reasonPattern,
+  CONDITIONS, rolesOf, roleKey, undecidedPairs, conditionOf, isResolved, ownConditions, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf, viewsOf, shifts, reasonPattern,
 } from '../lib/conditions.js';
 import { encodePng, pngInfo, drawDefaultIcon } from '../tools/png.js';
 
@@ -250,7 +250,7 @@ export const tests = [
       assert.equal(new Set(texts).size, 8, `Typ ${t}: acht verschiedene Sätze`);
     }
     assert.equal(new Set(PAIRS.map(q => q.situation)).size, 36, 'verschiedene Situationen');
-    assert.ok(PAIRS.every(q => q.situation && q.left.text && q.right.text && q.id === `w${q.left.type}${q.right.type}`), 'vollständig, Id passt zu den Typen');
+    assert.ok(PAIRS.every(q => q.situation && q.left.text && q.right.text && /^[wx]$/.test(q.id[0]) && q.id.slice(1) === `${q.left.type}${q.right.type}`), 'vollständig, Id passt zu den Typen');
   } },
 
   { name: 'Seiten: 6 + 4 + Selbstabgleich, je Aussagenseite jeder Typ einmal, Ids eindeutig', async run() {
@@ -304,6 +304,7 @@ export const tests = [
     assert.deepEqual(score({ w12: 4 }).slice(0, 2).map(e => e.pairs), [0, 100], 'klar rechts zählt für den rechten Typ');
     assert.deepEqual(score({ w12: 2 }).slice(0, 2).map(e => e.pairs), [50, 50], '„kommt darauf an“ zählt für beide gleich');
     assert.deepEqual(cleanAnswers({ v12: 3 }), {}, 'Antworten auf die Paare aus Version 1.0.0 zählen nicht mehr');
+    assert.deepEqual(cleanAnswers({ w23: 3, x23: 1, w25: 2 }), { x23: 1, w25: 2 }, 'neu geschriebenes Paar: alte Antwort zählt nicht');
     assert.deepEqual(cleanAnswers({ a1a: 4, a1b: 5, a1c: '3', w12: 4, w31: 1, w14: 5, fremd: 1, __proto__: 1 }), { a1a: 4, w12: 4 });
     assert.deepEqual([0, 5, 9, 10, -1, '3', null, undefined].map(cleanChoice), [0, 5, 9, null, null, null, null, null]);
   } },
@@ -351,6 +352,16 @@ export const tests = [
     assert.deepEqual(answerHints(flipped), ['parts']);
   } },
 
+  { name: 'Bedingungen: vier je Vergleich, jeder Typ gleich oft', async run() {
+    const all = PAIRS.flatMap(q => q.conditions);
+    for (const q of PAIRS) assert.equal(new Set(q.conditions.map(c => c.type)).size, 4, q.id);
+    for (const t of TYPE_NUMBERS) assert.equal(all.filter(c => c.type === t).length, 16, `Typ ${t}:`);
+    // Has to fit after "ob …" and after "Wenn …".
+    for (const { text } of all) assert.ok(text.length <= 45 && !/[.?!…]$|^(ob|wenn|falls)\b/i.test(text), text);
+    // "Met" is the favourable case (a rough check by typical words).
+    for (const { text } of all) assert.ok(!/streit|ungerecht|unberechtigt|erschöpft|angespannt|unruhig|scheitert/i.test(text), text);
+  } },
+
   { name: 'Bedingungen: neun Fragen, eine je Typ, gleich gebaut', async run() {
     assert.deepEqual(CONDITIONS.map(c => c.type), TYPE_NUMBERS);
     assert.equal(new Set(CONDITIONS.map(c => c.id)).size, 9);
@@ -377,15 +388,31 @@ export const tests = [
   { name: 'Bedingungen: Regeln im Wortlaut, eigene Worte, keine Seite', async run() {
     const q = PAIRS.find(e => e.id === 'w25');
     const rule = (condition, more = {}) => ruleOf({ answers: { w25: 2 }, conditions: { w25: condition }, ...more }, q);
-    assert.deepEqual(rule({ reason: 'person', then: 0 }), [{ when: 'Wenn mir die Person am Herzen liegt', text: q.left.text }, { when: 'Sonst', text: q.right.text }]);
+    assert.deepEqual(rule({ reason: 'kraft', then: 0 }), [{ when: 'Wenn meine Kraft dafür noch reicht', text: q.left.text }, { when: 'Sonst', text: q.right.text }]);
+    assert.equal(rule({ reason: 'frieden', then: 0 })[0].when, 'Wenn es friedlich bleibt', 'früher gewählt, heute hier nicht mehr angeboten');
     assert.equal(rule({ reason: 'anderes', then: 4, text: 'wenn ich ausgeschlafen bin.' })[0].when, 'Wenn ich ausgeschlafen bin');
-    assert.equal(whenText({ reason: 'anderes', text: '' }), 'Wenn die Bedingung erfüllt ist');
+    assert.equal(whenText({ reason: 'anderes', text: '' }, q), 'Wenn die Bedingung erfüllt ist');
     assert.deepEqual(rule({ reason: 'keine' }), []);
     const roles = { roles: { a: 'Beruf', b: 'Chor', c: 'Verein' }, roleAnswers: { [roleKey('a', 'w25')]: 4, [roleKey('b', 'w25')]: 1, [roleKey('c', 'w25')]: 2 } };
     assert.deepEqual(rule({ reason: 'rolle' }, roles), [{ when: 'Rolle Beruf', text: q.right.text }, { when: 'Rolle Chor', text: q.left.text }]);
     // Another reason chosen later: role answers no longer count.
     assert.deepEqual(viewsOf({ answers: { w25: 2 }, conditions: { w25: { reason: 'kraft', then: 0 } }, ...roles }).map(v => v.kind), ['met', 'unmet']);
+    assert.deepEqual(viewsOf({ answers: { w25: 2 }, conditions: { w25: { reason: 'anderes', then: 0, text: 'x' } } }), [], 'eigene Worte nur in den Regeln');
     for (const broken of [{ reason: 'x', then: 0 }, { reason: 'kraft', then: 3 }, { reason: 'kraft' }, { reason: 'anderes', text: 5 }, 'kraft', null]) assert.deepEqual(rule(broken), [], JSON.stringify(broken));
+  } },
+
+  { name: 'Bedingungen: eigene Worte zählen erst eingeordnet, ungünstige umgekehrt', async run() {
+    const answers = { w25: 2, w58: 2, w81: 2 };
+    const own = (then, tone, text = 'ich ausgeschlafen bin') => ({ reason: 'anderes', then, text, ...(tone ? { tone } : {}) });
+    const met = w25 => viewsOf({ answers, conditions: { w25 } }).map(v => v.answers.w25);
+    assert.deepEqual([met(own(0)), met(own(0, 'neutral')), met(own(0, 'sehr'))], [[], [], []]);
+    assert.deepEqual([met(own(0, 'good')), met(own(0, 'bad'))], [[0, 4], [4, 0]], 'erfüllt = günstiger Fall');
+    assert.deepEqual(met({ reason: 'kraft', then: 0, tone: 'bad' }), [0, 4], 'nur bei eigenen Worten');
+    // The same words are asked once.
+    const p = { answers, conditions: { w25: own(0, 'good'), w58: own(4, 'good', 'Wenn ich ausgeschlafen bin.'), w81: own(0, null, 'es regnet') } };
+    assert.deepEqual(ownConditions(p).map(e => [e.when, e.pairIds.join(), e.tone]), [['Wenn ich ausgeschlafen bin', 'w58,w25', 'good'], ['Wenn es regnet', 'w81', null]]);
+    assert.equal(ownConditions({ ...p, conditions: { ...p.conditions, w58: own(4) } })[0].tone, null, 'uneinheitlich: noch einmal fragen');
+    assert.deepEqual([ownConditions({}), ownConditions({ answers, conditions: { w25: { reason: 'anderes', text: 'x' } } })], [[], []]);
   } },
 
   { name: 'Bedingungen: offene Nachfragen und nächster Schritt', async run() {
@@ -405,6 +432,7 @@ export const tests = [
   { name: 'Bedingungen: was den Ausschlag gibt, erst ab genug Antworten', async run() {
     const p = profileWithConditions();
     assert.deepEqual([reasonPattern(p).total, reasonPattern(p).top, reasonPattern(p).agrees], [8, 5, true]);
+    assert.ok(reasonPattern(p).offered.every((n, i) => n >= reasonPattern(p).counts[i]), 'nie öfter genannt als angeboten');
     const ids = undecidedPairs(p.answers).map(q => q.id);
     const named = reasons => reasonPattern({ ...p, conditions: Object.fromEntries(reasons.map((reason, i) => [ids[i], { reason, then: 0 }])) });
     assert.deepEqual([named(['kraft', 'kraft', 'kraft', 'kraft']).enough, named(['kraft', 'kraft', 'kraft', 'kraft']).top], [false, null], 'zu wenige');
@@ -432,7 +460,7 @@ export const tests = [
     assert.deepEqual(Object.keys(record.roles), ['job', 'home', 'club']);
     assert.equal(Object.keys(record.roleAnswers).length, 17);
     assert.deepEqual(Object.keys(record.conditions), ['w78', 'w58']);
-    for (const schemaVersion of [1, 2]) {
+    for (const schemaVersion of [1, 2, 3]) {
       const old = await readBackupFile(new File([JSON.stringify({ format: BACKUP_FORMAT, schemaVersion, stores: { profiles: [entry('a', { answers: { a1a: 4 } })] } })], 'x.json'));
       assert.deepEqual([old.stores.profiles[0].answers, viewsOf(old.stores.profiles[0])], [{ a1a: 4 }, []]);
     }

@@ -11,7 +11,7 @@ import { SHEETS, PARTS, AGREE_LABELS, PAIR_LABELS } from './lib/items.js';
 import { TYPES } from './lib/types.js';
 import { NONE, UNDECIDED, answerOf, progress, nextOpen, candidates, cleanChoice, shuffled } from './lib/scoring.js';
 import {
-  CONDITIONS, OTHER_REASONS, MAX_ROLES, ROLE_IDEAS, roleKey, rolesOf, roleAnswer, conditionOf, isResolved, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf,
+  OTHER_REASONS, conditionsFor, MAX_ROLES, ROLE_IDEAS, roleKey, rolesOf, roleAnswer, conditionOf, isResolved, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf,
 } from './lib/conditions.js';
 
 registerServiceWorker();
@@ -102,13 +102,13 @@ function followUpView(q) {
       h('div', {}, ...(rule.length ? rule.map(r => h('p', {}, h('strong', {}, `${r.when}: `), r.text)) : [h('p', {}, 'Keine der beiden Seiten passt.')])),
       h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'edit', 'aria-label': 'Bedingung ändern', onclick: () => { editing.add(q.id); update(); } }, 'Ändern'))];
   }
-  // Same order on every page, but another one for every profile: no question
-  // gains from always standing first.
-  const reasons = [...shuffled(CONDITIONS, id), ...OTHER_REASONS];
+  // Mixed, but always the same for this profile: no type gains from standing first.
+  const offered = shuffled(conditionsFor(q), `${id}${q.id}`);
+  const button = (label, r) => pressable(label, r.id, c?.reason === r.id, () => chooseReason(q, r.id));
   return [
-    h('p', { class: 'follow-up-title' }, 'Worauf kommt es an?'),
-    h('div', { class: 'reasons', role: 'group', 'aria-label': 'Worauf kommt es an?' },
-      ...reasons.map(r => pressable(r.question, r.id, c?.reason === r.id, () => chooseReason(q, r.id)))),
+    h('p', { class: 'follow-up-title' }, 'Es kommt darauf an, ob …'),
+    h('div', { class: 'reasons', role: 'group', 'aria-label': 'Es kommt darauf an, ob …' }, ...offered.map(r => button(`… ${r.text}`, r))),
+    h('div', { class: 'row', role: 'group', 'aria-label': 'Oder' }, h('span', { class: 'muted small' }, 'Oder:'), ...OTHER_REASONS.map(r => button(r.label, r))),
     c?.reason === 'rolle' ? rolesView(q) : c && c.reason !== 'keine' ? directionView(q, c) : null,
     resolved && h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'done', onclick: () => { editing.delete(q.id); update(); } }, 'Fertig')),
   ];
@@ -116,17 +116,23 @@ function followUpView(q) {
 
 function directionView(q, c) {
   const own = c.reason === 'anderes' && h('input', {
-    type: 'text', maxlength: '120', value: c.text, placeholder: 'z.B. ich ausgeschlafen bin', autocomplete: 'off', 'data-key': 'text',
-    onchange: e => writeCondition(q, { ...current(), text: e.target.value.trim() }),
+    type: 'text', maxlength: '120', value: c.text, placeholder: '… ich ausgeschlafen bin', autocomplete: 'off', 'data-key': 'text',
+    onchange: e => writeCondition(q, withText(e.target.value)),
   });
   const current = () => ({ ...profile.conditions?.[q.id], reason: c.reason });
+  // Other words may no longer be favourable or unfavourable: judge them anew.
+  const withText = value => {
+    const { tone, ...rest } = current();
+    const text = value.trim();
+    return { ...rest, text, ...(tone && text === rest.text ? { tone } : {}) };
+  };
   const choose = then => {
     editing.delete(q.id);
-    writeCondition(q, { ...current(), ...(own ? { text: own.value.trim() } : {}), then });
+    writeCondition(q, { ...(own ? withText(own.value) : current()), then });
   };
   return h('div', { class: 'stack' },
-    own && h('label', { class: 'field' }, h('span', {}, 'Wenn …'), own),
-    h('p', { style: 'margin:0' }, h('strong', {}, own ? 'Trifft das zu' : whenText(c)), ', dann eher … (sonst gilt die andere Seite)'),
+    own && h('label', { class: 'field' }, h('span', {}, 'Es kommt darauf an, ob …'), own),
+    h('p', { style: 'margin:0' }, h('strong', {}, own ? 'Trifft das zu' : whenText(c, q)), ', dann eher … (sonst gilt die andere Seite)'),
     sides(c.then, choose, 'then'));
 }
 
