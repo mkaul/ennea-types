@@ -2,8 +2,10 @@
 <html lang="de" translate="no">
 <head>
   <meta charset="UTF-8">
+  <!-- The language before the first frame, as lib/i18n.js decides it. -->
+  <script>var l; try { l = JSON.parse(localStorage.getItem('ennea-typen:lang')); } catch (e) {} document.documentElement.lang = l === 'de' || l === 'en' ? l : /^de\b/i.test(navigator.language) ? 'de' : 'en';</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Einstellungen – Ennea-Typen</title>
+  <title data-en="Settings – Ennea Types">Einstellungen – Ennea-Typen</title>
 
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -27,28 +29,33 @@
   <header class="app-header">
     <a class="app-title" href="index.html">
       <img src="icons/icon-192.png" alt="" width="30" height="30">
-      <span>Ennea-Typen</span>
+      <span><span lang="de">Ennea-Typen</span><span lang="en">Ennea Types</span></span>
     </a>
-    <nav id="app-menu" aria-label="Hauptmenü"></nav>
+    <nav id="app-menu" aria-label="Hauptmenü" data-en-aria-label="Main menu"></nav>
   </header>
 
   <main class="container">
-    <h1>Einstellungen</h1>
+    <h1><span lang="de">Einstellungen</span><span lang="en">Settings</span></h1>
 
     <section class="card stack">
-      <h2>💾 Speicher</h2>
+      <h2><span lang="de">💾 Speicher</span><span lang="en">💾 Storage</span></h2>
       <dl class="kv">
-        <dt>Dauerhaft</dt><dd id="storage-persisted">…</dd>
-        <dt>Belegt</dt><dd id="storage-usage">…</dd>
-        <dt>Als App installiert</dt><dd id="standalone">…</dd>
+        <dt><span lang="de">Dauerhaft</span><span lang="en">Persistent</span></dt><dd id="storage-persisted">…</dd>
+        <dt><span lang="de">Belegt</span><span lang="en">In use</span></dt><dd id="storage-usage">…</dd>
+        <dt><span lang="de">Als App installiert</span><span lang="en">Installed as an app</span></dt><dd id="standalone">…</dd>
       </dl>
-      <p class="muted small">
+      <p class="muted small" lang="en">
+        Without “persistent”, the browser may delete the data when space runs low. Safari deletes
+        data of websites that were not used for 7 days, but not of apps on the
+        home screen. Exporting regularly protects you in any case.
+      </p>
+      <p class="muted small" lang="de">
         Ohne „dauerhaft“ darf der Browser die Daten bei Platzmangel löschen; Safari löscht
         Daten von Websites, die 7 Tage nicht benutzt wurden – nicht aber von Apps auf dem
         Home-Bildschirm. Regelmäßig exportieren schützt in jedem Fall.
       </p>
       <div class="row">
-        <button type="button" class="btn" id="btn-persist">Dauerhaften Speicher anfragen</button>
+        <button type="button" class="btn" id="btn-persist"><span lang="de">Dauerhaften Speicher anfragen</span><span lang="en">Request persistent storage</span></button>
       </div>
     </section>
 
@@ -58,11 +65,11 @@
         <dt>Version</dt><dd id="app-version">…</dd>
         <dt>Service Worker</dt><dd id="sw-state">…</dd>
         <dt>Caches</dt><dd id="cache-list">…</dd>
-        <dt>Verbindung</dt><dd id="online-state">…</dd>
+        <dt><span lang="de">Verbindung</span><span lang="en">Connection</span></dt><dd id="online-state">…</dd>
       </dl>
       <div class="row">
-        <button type="button" class="btn" id="btn-update-settings">🔄 Nach Update suchen</button>
-        <a class="btn" href="tests/">🧪 Selbsttest</a>
+        <button type="button" class="btn" id="btn-update-settings"><span lang="de">🔄 Nach Update suchen</span><span lang="en">🔄 Check for update</span></button>
+        <a class="btn" href="tests/"><span lang="de">🧪 Selbsttest</span><span lang="en">🧪 Self-test</span></a>
       </div>
     </section>
   </main>

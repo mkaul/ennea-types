@@ -111,7 +111,10 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 
 ## 6. Entscheidungen
 
-- Drei Stufen, Sprache Deutsch, Code MIT, Inhalte CC0, neutraler Name in den Lizenzdateien.
+- Drei Stufen, Code MIT, Inhalte CC0, neutraler Name in den Lizenzdateien.
+- Sprachen Deutsch und Englisch, jederzeit umschaltbar. Deutsch ist die Ausgangsfassung. Das Englische ist übersetzt,
+  bei den IPIP-Aussagen nach dem Wortlaut der Items, wo er zum deutschen Satz passt. Ob beide Fassungen gleich messen,
+  ist nicht untersucht.
 - Aus einer früheren eigenen App stammt nur selbst geschriebener Code (Offline-Gerüst, Speichern, Import, Radar).
 - Kein Bild mit typischen Figuren oder Gesichtern: Es würde die Antworten vor dem Test beeinflussen und Klischees
   verfestigen.

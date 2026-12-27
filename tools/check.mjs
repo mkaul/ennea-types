@@ -63,6 +63,12 @@ export async function runCheck(root = path.resolve(path.dirname(fileURLToPath(im
   if (manifest.version !== swVersion) errors.push(`Version unterschiedlich: manifest.json ${manifest.version} ≠ sw.js ${swVersion} → npm run bump`);
   if (!/^\d+\.\d+\.\d+$/.test(swVersion || '')) errors.push(`Version "${swVersion}" ist kein x.y.z`);
 
+  // The inline script that sets the language has to repeat the storage key.
+  for (const page of precache.filter(f => f.endsWith('.html'))) {
+    const key = /localStorage\.getItem\('([^']+)'\)/.exec(await read(page).catch(() => ''))?.[1];
+    if (key && key !== `${swId}:lang`) errors.push(`${page}: Sprachschlüssel "${key}" ≠ "${swId}:lang"`);
+  }
+
   const precached = new Set(precache);
   for (const rel of precache) if (!existsSync(path.join(root, rel))) errors.push(`PRECACHE_URLS: ${rel} existiert nicht`);
   if (precached.has('sw.js')) errors.push('sw.js darf nicht in PRECACHE_URLS stehen');

@@ -2,9 +2,12 @@
 <html lang="de" translate="no">
 <head>
   <meta charset="UTF-8">
+  <!-- The language before the first frame, as lib/i18n.js decides it. -->
+  <script>var l; try { l = JSON.parse(localStorage.getItem('ennea-typen:lang')); } catch (e) {} document.documentElement.lang = l === 'de' || l === 'en' ? l : /^de\b/i.test(navigator.language) ? 'de' : 'en';</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ennea-Typen</title>
-  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je nach Bedingung. Alle Antworten bleiben auf dem Gerät.">
+  <title data-en="Ennea Types">Ennea-Typen</title>
+  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je nach Bedingung. Alle Antworten bleiben auf dem Gerät."
+    data-en-content="Free Enneagram self-test as an offline app: find fixations and blockages, in general and depending on conditions. All answers stay on your device.">
 
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -33,16 +36,18 @@
   <header class="app-header">
     <a class="app-title" href="index.html">
       <img src="icons/icon-192.png" alt="" width="30" height="30">
-      <span>Ennea-Typen</span>
+      <span><span lang="de">Ennea-Typen</span><span lang="en">Ennea Types</span></span>
     </a>
-    <nav id="app-menu" aria-label="Hauptmenü"></nav>
+    <nav id="app-menu" aria-label="Hauptmenü" data-en-aria-label="Main menu"></nav>
   </header>
 
   <main class="container">
     <section class="card">
-      <img class="figure" src="images/enneagramm.svg" width="400" height="400" alt="Das Enneagramm: ein Kreis mit neun nummerierten Punkten, die durch Linien verbunden sind">
+      <img class="figure" src="images/enneagramm.svg" width="400" height="400" alt="Das Enneagramm: ein Kreis mit neun nummerierten Punkten, die durch Linien verbunden sind"
+        data-en-alt="The Enneagram: a circle with nine numbered points joined by lines">
       <details id="intro">
-        <summary>So funktioniert der Test</summary>
+        <summary><span lang="de">So funktioniert der Test</span><span lang="en">How the test works</span></summary>
+        <div lang="de">
         <p>Das Enneagramm unterscheidet neun Grundmuster nach dem, was Menschen antreibt. In jedem steckt eine
           <strong>Fixierung</strong>: eine Gewohnheit, mit der man sich etwas sichern will, das man sonst nicht zu bekommen
           glaubt, etwa Zuneigung, Anerkennung oder Sicherheit. Der Preis dafür ist eine <strong>Blockade</strong>: etwas, das
@@ -58,32 +63,52 @@
           Antworte so, wie du über längere Zeit bist, nicht so, wie du heute gelaunt bist oder gern wärst.</p>
         <p>Der Test ist <strong>nicht wissenschaftlich überprüft</strong>. Er ist ein Anlass zum Nachdenken, keine
           Diagnose und keine Grundlage für Entscheidungen über andere. <a href="info.html">Mehr über den Test</a></p>
+        </div>
+        <div lang="en">
+        <p>The Enneagram distinguishes nine basic patterns by what drives people. Each contains a
+          <strong>fixation</strong>: a habit meant to secure something one believes one would not get otherwise,
+          such as affection, recognition or safety. Its price is a <strong>blockage</strong>: something that
+          falls short because of it. The test helps you track down your own fixation:</p>
+        <ol>
+          <li><strong>54 statements:</strong> How well does the sentence describe you?</li>
+          <li><strong>36 comparisons:</strong> One situation, two reactions. Which one is more like you?
+            If it depends on something, choose “it depends” and say right away on what: your energy, the person, your
+            role …</li>
+          <li><strong>Self-check:</strong> You read a few descriptions and choose yourself.</li>
+        </ol>
+        <p>Allow about a quarter of an hour. You can stop at any time, go back and change answers.
+          Answer the way you are over a longer period, not the way you feel today or would like to be.</p>
+        <p>The test has <strong>not been scientifically validated</strong>. It is a prompt for reflection, not a
+          diagnosis and no basis for decisions about others. <a href="info.html">More about the test</a></p>
+        </div>
       </details>
     </section>
 
     <section class="card">
       <form id="new-form" class="stack" autocomplete="off">
         <label class="field">
-          <span>Neuer Durchgang – Name des Profils</span>
-          <input type="text" name="name" required maxlength="80" placeholder="z.B. Mein Profil">
+          <span lang="de">Neuer Durchgang – Name des Profils</span><span lang="en">New run: name of the profile</span>
+          <input type="text" name="name" required maxlength="80" placeholder="z.B. Mein Profil" data-en-placeholder="e.g. My profile">
         </label>
         <div class="row">
-          <button type="submit" class="btn btn-primary">Test starten</button>
-          <button type="button" class="btn" id="btn-load">📂 Gespeicherten Stand laden …</button>
+          <button type="submit" class="btn btn-primary"><span lang="de">Test starten</span><span lang="en">Start test</span></button>
+          <button type="button" class="btn" id="btn-load"><span lang="de">📂 Gespeicherten Stand laden …</span><span lang="en">📂 Load saved snapshot …</span></button>
         </div>
       </form>
     </section>
 
     <section class="stack" aria-labelledby="list-heading">
-      <h2 id="list-heading" style="margin:0">Profile</h2>
+      <h2 id="list-heading" style="margin:0"><span lang="de">Profile</span><span lang="en">Profiles</span></h2>
       <ul id="profile-list" class="profile-list"></ul>
       <p id="empty" class="empty" hidden>
-        Noch keine Profile.<br>
-        Alles bleibt auf diesem Gerät.
+        <span lang="de">Noch keine Profile.<br>
+        Alles bleibt auf diesem Gerät.</span>
+        <span lang="en">No profiles yet.<br>
+        Everything stays on this device.</span>
       </p>
     </section>
   </main>
 
-  <noscript><p class="container">Diese App benötigt JavaScript.</p></noscript>
+  <noscript><p class="container">Diese App benötigt JavaScript. This app needs JavaScript.</p></noscript>
 </body>
 </html>

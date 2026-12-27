@@ -2,9 +2,12 @@
 <html lang="de" translate="no">
 <head>
   <meta charset="UTF-8">
+  <!-- The language before the first frame, as lib/i18n.js decides it. -->
+  <script>var l; try { l = JSON.parse(localStorage.getItem('ennea-typen:lang')); } catch (e) {} document.documentElement.lang = l === 'de' || l === 'en' ? l : /^de\b/i.test(navigator.language) ? 'de' : 'en';</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Über den Test – Ennea-Typen</title>
-  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je nach Bedingung. Alle Antworten bleiben auf dem Gerät.">
+  <title data-en="About the test – Ennea Types">Über den Test – Ennea-Typen</title>
+  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je nach Bedingung. Alle Antworten bleiben auf dem Gerät."
+    data-en-content="Free Enneagram self-test as an offline app: find fixations and blockages, in general and depending on conditions. All answers stay on your device.">
 
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -33,23 +36,35 @@
   <header class="app-header">
     <a class="app-title" href="index.html">
       <img src="icons/icon-192.png" alt="" width="30" height="30">
-      <span>Ennea-Typen</span>
+      <span><span lang="de">Ennea-Typen</span><span lang="en">Ennea Types</span></span>
     </a>
-    <nav id="app-menu" aria-label="Hauptmenü"></nav>
+    <nav id="app-menu" aria-label="Hauptmenü" data-en-aria-label="Main menu"></nav>
   </header>
 
   <main class="container">
-    <h1 style="margin:0">Über den Test</h1>
+    <h1 style="margin:0"><span lang="de">Über den Test</span><span lang="en">About the test</span></h1>
 
     <section class="card notice">
+      <div lang="de">
       <h2>Was dieser Test nicht ist</h2>
       <p>Er ist <strong>nicht wissenschaftlich überprüft</strong>. Es gibt keine Untersuchung, die zeigt, wie zuverlässig er
         misst, und keine Vergleichswerte aus der Bevölkerung.</p>
       <p style="margin:0">Er stellt keine Diagnose und ersetzt keine Beratung. Für Personalauswahl oder andere Entscheidungen
         über Menschen ist er nicht geeignet.</p>
+      <p style="margin:0.6rem 0 0">Die englische Fassung ist eine Übersetzung. Ob beide Sprachen gleich messen, wurde nicht untersucht.</p>
+      </div>
+      <div lang="en">
+      <h2>What this test is not</h2>
+      <p>It has <strong>not been scientifically validated</strong>. There is no study showing how reliably it
+        measures, and there are no reference values from the population.</p>
+      <p style="margin:0">It does not make a diagnosis and is no substitute for counselling. It is not suitable for
+        personnel selection or other decisions about people.</p>
+      <p style="margin:0.6rem 0 0">The English version is a translation. Whether both languages measure alike has not been studied.</p>
+      </div>
     </section>
 
     <section class="card">
+      <div lang="de">
       <h2>Was man über das Enneagramm weiß</h2>
       <p>Die neunzackige Figur machte Georges I. Gurdjieff ab 1916 bekannt. Als Lehre von neun Persönlichkeitstypen
         verbreiteten sie vor allem Óscar Ichazo und Claudio Naranjo ab etwa 1970.</p>
@@ -57,9 +72,20 @@
         mit anderen Persönlichkeitsmerkmalen passen zur Lehre. Neun klar getrennte Typen ließen sich aber meist nicht
         nachweisen, und für Flügel oder Stresslinien fanden sich keine Belege. Einige Studien berichten, dass die
         Beschäftigung damit bei der Selbstreflexion hilft.</p>
+      </div>
+      <div lang="en">
+      <h2>What is known about the Enneagram</h2>
+      <p>Georges I. Gurdjieff made the nine-pointed figure known from 1916. As a teaching of nine personality types
+        it was spread mainly by Óscar Ichazo and Claudio Naranjo from about 1970.</p>
+      <p>A review of 104 samples (Hook et al. 2021) comes to a mixed picture. Some relationships
+        with other personality traits fit the teaching. Nine clearly separate types could mostly not be
+        demonstrated, and no evidence was found for wings or stress lines. Some studies report that
+        engaging with it helps with self-reflection.</p>
+      </div>
     </section>
 
     <section class="card">
+      <div lang="de">
       <h2>Fixierungen und Blockaden</h2>
       <p>Die Beschreibungen folgen einem Gedanken: Wer glaubt, etwas Wichtiges fehle oder gehe verloren, legt sich eine
         Gewohnheit zu, um es zu sichern. Man macht sich nützlich, glänzt, prüft, hält Abstand oder zeigt Stärke. Das hilft
@@ -68,9 +94,21 @@
         eine Entscheidung. Wer das Muster bemerkt, kann einen Moment innehalten und nachspüren, was darunter liegt.</p>
       <p style="margin:0">Das ist ein Deutungsangebot aus der Enneagramm-Lehre, keine gesicherte Erkenntnis. Es beschreibt ein
         Muster und nicht die ganze Person. Keine Fixierung ist besser oder schlechter als eine andere.</p>
+      </div>
+      <div lang="en">
+      <h2>Fixations and blockages</h2>
+      <p>The descriptions follow one idea: whoever believes that something important is missing or getting lost takes on a
+        habit to secure it. One makes oneself useful, shines, checks, keeps one’s distance or shows strength. That often
+        helps, but becomes a <strong>fixation</strong> when one can no longer do otherwise.</p>
+      <p>What gets left behind in the process the app calls a <strong>blockage</strong>: a feeling, a request, an encounter,
+        a decision. Whoever notices the pattern can pause for a moment and sense what lies beneath.</p>
+      <p style="margin:0">This is an interpretation offered by the Enneagram teaching, not established knowledge. It describes a
+        pattern and not the whole person. No fixation is better or worse than another.</p>
+      </div>
     </section>
 
     <section class="card">
+      <div lang="de">
       <h2>So misst die App</h2>
       <ul>
         <li><strong>Aussagen:</strong> Zu jedem Typ gehören sechs Sätze, vier zustimmende und zwei umgekehrte. Weil alle
@@ -87,31 +125,66 @@
           vorn bleibt. Genannt wird die kleinste Gruppe, die zusammen in mindestens 80 % der Fälle vorn liegt.</li>
         <li><strong>Selbstabgleich:</strong> Du liest die Beschreibungen ohne Nummer und Punktzahl und entscheidest selbst.</li>
       </ul>
+      </div>
+      <div lang="en">
+      <h2>How the app measures</h2>
+      <ul>
+        <li><strong>Statements:</strong> Six sentences belong to each type, four agreeing and two reversed. Because all
+          types are built alike, none is favoured when someone likes to agree or often picks the middle.</li>
+        <li><strong>Comparisons:</strong> Each type meets every other once. A situation comes with two similarly
+          acceptable reactions, so that the nicer one does not simply win. “It depends” counts equally for both types.</li>
+        <li><strong>Conditions:</strong> On “it depends” the app asks right away what tips the scales and which side
+          then applies. Four fitting conditions are offered per situation, plus roles and your own words.
+          Overall each type comes up equally often. From this come
+          if-then rules and curves next to the general picture. Which condition belongs to which type is an assumption.
+          Conditions therefore do not change the total.</li>
+        <li><strong>Total:</strong> Mean of both parts, each from 0 to 100.</li>
+        <li><strong>Certainty:</strong> The app reshuffles your answers 1000 times and checks whether the same type
+          stays ahead. It names the smallest group that together leads in at least 80 % of cases.</li>
+        <li><strong>Self-check:</strong> You read the descriptions without number and score and decide yourself.</li>
+      </ul>
+      </div>
     </section>
 
     <section class="card">
+      <div lang="de">
       <h2>Datenschutz</h2>
       <p>Deine Antworten bleiben in diesem Browser auf deinem Gerät. Die App sendet sie nirgendwohin, setzt keine Cookies
         und bindet keine fremden Dienste ein. Dateien entstehen nur, wenn du selbst speicherst oder exportierst.</p>
       <p style="margin:0">Beim Laden der App und bei der Suche nach Updates sieht der Anbieter des Webservers deine IP-Adresse.
         Wird die App über GitHub Pages aufgerufen, protokolliert GitHub sie nach eigenen Angaben aus Sicherheitsgründen
         (<a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>).</p>
+      </div>
+      <div lang="en">
+      <h2>Privacy</h2>
+      <p>Your answers stay in this browser on your device. The app sends them nowhere, sets no cookies
+        and includes no third-party services. Files are only created when you save or export them yourself.</p>
+      <p style="margin:0">When the app is loaded and when it looks for updates, the web server’s operator sees your IP address.
+        If the app is opened via GitHub Pages, GitHub logs it for security reasons according to its own statement
+        (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>).</p>
+      </div>
     </section>
 
     <section class="card">
-      <h2>Lizenz und Quellen</h2>
-      <p>Programmcode: MIT-Lizenz. Aussagen, Vergleiche, Typbeschreibungen, Bild und App-Icons: CC0 1.0, also gemeinfrei
+      <h2><span lang="de">Lizenz und Quellen</span><span lang="en">Licence and sources</span></h2>
+      <p lang="en">Code: MIT licence. Statements, comparisons, type descriptions, picture and app icons: CC0 1.0, free to use
+        as public domain. © Contributors to Ennea-Typen.</p>
+      <p lang="en"><span class="ipip-count" data-of="of"></span> statements translate or adapt public domain items of the
+        <a href="https://ipip.ori.org/">International Personality Item Pool</a>; their English wording follows those items.
+        All other texts were written for this app. Nothing was taken from other Enneagram tests or books. The project has
+        no connection with providers of other Enneagram tests.</p>
+      <p lang="de">Programmcode: MIT-Lizenz. Aussagen, Vergleiche, Typbeschreibungen, Bild und App-Icons: CC0 1.0, also gemeinfrei
         nutzbar. © Mitwirkende von Ennea-Typen.</p>
-      <p><span id="ipip-count"></span> Aussagen übersetzen oder bearbeiten gemeinfreie Items des
+      <p lang="de"><span class="ipip-count" data-of="der"></span> Aussagen übersetzen oder bearbeiten gemeinfreie Items des
         <a href="https://ipip.ori.org/">International Personality Item Pool</a>. Alle übrigen Texte sind für diese App
         geschrieben. Aus anderen Enneagramm-Tests oder Büchern wurde nichts übernommen. Das Projekt steht in keiner
         Verbindung zu Anbietern anderer Enneagramm-Tests.</p>
       <details>
-        <summary>Herkunft der Aussagen</summary>
+        <summary><span lang="de">Herkunft der Aussagen</span><span lang="en">Origin of the statements</span></summary>
         <div class="table-scroll"><table id="sources" class="values sources"></table></div>
       </details>
       <details>
-        <summary>Literatur</summary>
+        <summary><span lang="de">Literatur</span><span lang="en">Literature</span></summary>
         <ul>
           <li>Hook, J. N., Hall, T. W., Davis, D. E., Van Tongeren, D. R., &amp; Conner, M. (2021).
             <a href="https://pubmed.ncbi.nlm.nih.gov/33332604/">The Enneagram: A systematic review of the literature and
@@ -127,6 +200,6 @@
     </section>
   </main>
 
-  <noscript><p class="container">Diese App benötigt JavaScript.</p></noscript>
+  <noscript><p class="container">Diese App benötigt JavaScript. This app needs JavaScript.</p></noscript>
 </body>
 </html>

@@ -10,6 +10,8 @@
 | `info.html`, `info.js` | Methode, Grenzen, Datenschutz, Lizenz, Herkunft jeder Aussage |
 | `lib/items.js` | Aussagen und Vergleiche, Seitenaufteilung (reine Daten) |
 | `lib/types.js` | Namen und Beschreibungen der Typen (reine Daten) |
+| `lib/items.en.js`, `lib/types.en.js` | Englische Fassung der Testinhalte, unter denselben Ids |
+| `lib/i18n.js` | Sprache Deutsch/Englisch, Umschalten ohne Neuladen |
 | `lib/scoring.js` | Werte, Bootstrap, Kandidaten, Hinweise (rein, Node-getestet) |
 | `lib/conditions.js` | „Kommt darauf an“: Bedingungen, Rollen, Regeln, Kurven daneben, nächster Schritt (rein, Node-getestet) |
 | `lib/profiles.js` | Profil anlegen/ändern, „Stand speichern“, Datei zum Vergleich lesen |
@@ -43,6 +45,24 @@ Antworten werden mit `db.update()` (Lesen und Schreiben in einer Transaktion) ge
                                   ▼
                        Webserver (nur für Updates)
 ```
+
+## Zwei Sprachen
+
+Es gibt kein Wörterbuch mit Schlüsseln. Jeder Text steht dort, wo er gebraucht wird, in beiden Sprachen, so kann keiner
+fehlen:
+
+- **JavaScript:** `t('Ja', 'Yes')`. Der Aufruf gehört in Funktionen oder Getter, nicht in Konstanten auf Modulebene,
+  sonst bleibt die Sprache beim Umschalten stehen.
+- **Testinhalte:** `lib/items.js` und `lib/types.js` liefern über Getter die aktuelle Sprache. Die Objekte deshalb nicht
+  mit `{ ...q }` kopieren.
+- **HTML:** Elemente mit `lang="de"` und `lang="en"`, das Stylesheet blendet die andere Sprache aus. Attribute
+  über `data-en-alt`, `data-en-aria-label`, `data-en-placeholder`, `data-en-content`, der Seitentitel über `data-en`.
+- **Ein kleines Inline-Skript** im Kopf jeder Seite setzt `<html lang>` vor dem ersten Bild.
+
+Beim ersten Besuch folgt die Sprache dem Browser (Deutsch, sonst Englisch). Die Wahl am Schalter wird in localStorage
+gemerkt und gilt auch in anderen offenen Tabs. Jede Seite baut ihren Inhalt über `onLangChange()` neu auf.
+Gespeichert werden nur Ids und Zahlen, Antworten und Backups sind also sprachunabhängig. Der Name im
+Web-App-Manifest bleibt deutsch.
 
 ## Service Worker (sw.js)
 

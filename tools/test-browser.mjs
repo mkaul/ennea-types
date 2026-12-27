@@ -50,7 +50,7 @@ const profile = await mkdtemp(path.join(tmpdir(), 'offline-app-chrome-'));
 
 const chrome = spawn(chromePath, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', 'about:blank',
+  '--no-first-run', '--no-default-browser-check', '--lang=de-DE', '--accept-lang=de-DE', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
 const wsUrl = await new Promise((resolve, reject) => {
@@ -272,6 +272,30 @@ try {
   step(await waitFor(`${tone('bad')}.getAttribute('aria-pressed') === 'true' && ${metCount}.includes('2 Vergleiche') && document.activeElement === ${tone('bad')}`), 'Als ungünstig eingeordnet: zählt für die Kurven, Fokus bleibt');
   await sleep(300);
   step((await own()).conditions.x14.tone === 'bad', 'Einordnung gespeichert');
+
+  // DE/EN switch: at once, without reload, and remembered.
+  const toggle = `document.querySelector('.lang-toggle').click()`;
+  const visible = lang => `[...document.querySelectorAll('body [lang="${lang}"]')].filter(e => e.offsetParent).length`;
+  await evaluate(`window.__noReload = true; document.querySelector('#typ-3 > summary').click()`);
+  await evaluate(toggle);
+  step(await waitFor(`document.documentElement.lang === 'en' && document.title === 'Results – Ennea Types' && document.querySelector('h1').innerText === 'Results'`), 'Auf Englisch umgeschaltet: Titel und Überschrift');
+  step(await evaluate(`window.__noReload && ${visible('de')} === 0 && document.getElementById('legend').textContent.startsWith('GeneralCondition met') && document.querySelector('#typ-3').open && document.querySelector('#typ-3 summary').textContent.includes('3 · Achieving')`), 'Ohne Neuladen: Kurven und Typen englisch, Beschreibung bleibt offen');
+  step(await evaluate(`document.querySelector('.rules').textContent.includes('If ich ausgeschlafen bin: ') && ${tone('bad')}.getAttribute('aria-pressed') === 'true'`), 'Eigene Worte bleiben, wie sie sind, die Einordnung auch');
+  await open(base + 'test.html' + profileUrl + '&b=8');
+  step(await waitFor(`document.documentElement.lang === 'en' && document.querySelector('.follow-up-rule')?.textContent.startsWith('If it is right') || document.querySelector('.follow-up-rule')?.textContent.startsWith('If ')`), 'Sprache bleibt gemerkt, Regel auf Englisch');
+  const checked = `[...document.querySelectorAll('.question input:checked')].map(e => e.name + e.value).join()`;
+  const before = await evaluate(checked);
+  await evaluate(toggle);
+  step(await waitFor(`document.documentElement.lang === 'de' && document.getElementById('sheet-title').textContent.startsWith('Schritt 2') && document.querySelector('.follow-up-rule')?.textContent.startsWith('Wenn ')`), 'Zurück auf Deutsch mitten im Fragebogen');
+  step((await evaluate(checked)) === before && before.length > 0, 'Antworten bleiben beim Umschalten angekreuzt');
+  for (const page of ['index.html', 'info.html', 'settings.html']) {
+    await open(base + page);
+    const german = await evaluate(`document.body.innerText.length`);
+    await evaluate(toggle);
+    step(await waitFor(`document.documentElement.lang === 'en' && ${visible('de')} === 0 && ${visible('en')} > 0 && !/[äöüß]/i.test(document.querySelector('main').innerText.replace(/Óscar|Ichazo|Offline-Test|Vergleich/g, ''))`), `${page}: ganz auf Englisch`);
+    await evaluate(toggle);
+    step(await waitFor(`document.documentElement.lang === 'de' && ${visible('en')} === 0 && Math.abs(document.body.innerText.length - ${german}) < 40`), `${page}: wieder auf Deutsch`);
+  }
   step(problems.length === 0, `Keine Konsolenfehler${problems.length ? `: ${problems.join(' | ')}` : ''}`);
 
   // Narrow phone: nothing may stick out sideways.
@@ -283,6 +307,16 @@ try {
     step(width === 320, `320 px breit ohne Überlauf: ${page.replace(profileUrl, '')}${width === 320 ? '' : ` (${width})`}`);
     if (page.endsWith('b=8')) step(await evaluate(`document.querySelectorAll('.scale-pair span').length === 45 && [...document.querySelectorAll('.scale-pair span')].every(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)`), '320 px breit: Knöpfe der Vergleiche fassen ihren Text');
   }
+  await evaluate(`localStorage.setItem('ennea-typen:lang', '"en"')`);
+  for (const page of ['index.html', `test.html${profileUrl}&b=1`, `test.html${profileUrl}&b=8`, `test.html${profileUrl}&b=selbst`, `auswertung.html${profileUrl}`, 'info.html', 'settings.html']) {
+    await open(base + page);
+    await waitFor(`!document.getElementById('test')?.hidden`);
+    const width = await evaluate('document.documentElement.scrollWidth');
+    step(width === 320, `320 px breit ohne Überlauf, englisch: ${page.replace(profileUrl, '')}${width === 320 ? '' : ` (${width})`}`);
+    step(await evaluate(`(e => e.scrollWidth <= e.clientWidth)(document.querySelector('.app-title > span'))`), `320 px breit: App-Name nicht abgeschnitten (${page.replace(profileUrl, '')})`);
+    if (page.endsWith('b=8')) step(await evaluate(`[...document.querySelectorAll('.scale-pair span')].every(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)`), '320 px breit, englisch: Knöpfe der Vergleiche fassen ihren Text');
+  }
+  await evaluate(`localStorage.removeItem('ennea-typen:lang')`);
   await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
 
   // "Stand speichern" format → open for comparison, without writing to the DB.

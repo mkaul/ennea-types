@@ -2,9 +2,12 @@
 <html lang="de" translate="no">
 <head>
   <meta charset="UTF-8">
+  <!-- The language before the first frame, as lib/i18n.js decides it. -->
+  <script>var l; try { l = JSON.parse(localStorage.getItem('ennea-typen:lang')); } catch (e) {} document.documentElement.lang = l === 'de' || l === 'en' ? l : /^de\b/i.test(navigator.language) ? 'de' : 'en';</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Test – Ennea-Typen</title>
-  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je nach Bedingung. Alle Antworten bleiben auf dem Gerät.">
+  <title data-en="Test – Ennea Types">Test – Ennea-Typen</title>
+  <meta name="description" content="Freier Enneagramm-Selbsttest als Offline-App: Fixierungen und Blockaden erkennen, allgemein und je nach Bedingung. Alle Antworten bleiben auf dem Gerät."
+    data-en-content="Free Enneagram self-test as an offline app: find fixations and blockages, in general and depending on conditions. All answers stay on your device.">
 
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -33,28 +36,28 @@
   <header class="app-header">
     <a class="app-title" href="index.html">
       <img src="icons/icon-192.png" alt="" width="30" height="30">
-      <span>Ennea-Typen</span>
+      <span><span lang="de">Ennea-Typen</span><span lang="en">Ennea Types</span></span>
     </a>
-    <nav id="app-menu" aria-label="Hauptmenü"></nav>
+    <nav id="app-menu" aria-label="Hauptmenü" data-en-aria-label="Main menu"></nav>
   </header>
 
   <main class="container">
-    <p id="missing" class="card" hidden>Dieses Profil gibt es nicht (mehr). <a href="index.html">Zur Profilübersicht</a></p>
+    <p id="missing" class="card" hidden><span lang="de">Dieses Profil gibt es nicht (mehr). <a href="index.html">Zur Profilübersicht</a></span><span lang="en">This profile does not exist (any more). <a href="index.html">To the profiles</a></span></p>
 
     <div id="test" class="stack" hidden>
       <h1 id="profile-name" style="margin:0"></h1>
 
-      <nav id="sheet-tabs" class="sheet-tabs" aria-label="Schritte"></nav>
+      <nav id="sheet-tabs" class="sheet-tabs" aria-label="Schritte" data-en-aria-label="Steps"></nav>
 
-      <section class="card stack progress-sticky" aria-label="Fortschritt">
+      <section class="card stack progress-sticky" aria-label="Fortschritt" data-en-aria-label="Progress">
         <div class="progress-text">
           <strong id="progress-percent"></strong>
           <span id="progress-counts" class="muted"></span>
         </div>
-        <div id="progress-meter" class="meter" role="progressbar" aria-label="Beantwortete Fragen" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+        <div id="progress-meter" class="meter" role="progressbar" aria-label="Beantwortete Fragen" data-en-aria-label="Answered questions" aria-valuemin="0" aria-valuemax="100"><span></span></div>
         <div class="row">
-          <button type="button" class="btn btn-small" id="btn-next-open">Nächste offene Frage</button>
-          <button type="button" class="btn btn-small" id="btn-save">💾 Stand speichern</button>
+          <button type="button" class="btn btn-small" id="btn-next-open"><span lang="de">Nächste offene Frage</span><span lang="en">Next open question</span></button>
+          <button type="button" class="btn btn-small" id="btn-save"><span lang="de">💾 Stand speichern</span><span lang="en">💾 Save snapshot</span></button>
         </div>
       </section>
 
@@ -62,13 +65,13 @@
       <p id="sheet-help" class="muted small" style="margin:0"></p>
       <div id="questions" class="question-list"></div>
 
-      <nav class="sheet-nav" aria-label="Blättern">
-        <button type="button" class="btn" id="btn-back">← Zurück</button>
+      <nav class="sheet-nav" aria-label="Blättern" data-en-aria-label="Paging">
+        <button type="button" class="btn" id="btn-back"><span lang="de">← Zurück</span><span lang="en">← Back</span></button>
         <button type="button" class="btn btn-primary" id="btn-forward">Weiter →</button>
       </nav>
     </div>
   </main>
 
-  <noscript><p class="container">Diese App benötigt JavaScript.</p></noscript>
+  <noscript><p class="container">Diese App benötigt JavaScript. This app needs JavaScript.</p></noscript>
 </body>
 </html>

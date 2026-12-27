@@ -15,7 +15,7 @@
 // were closed — the app never switches versions under the user's hands.
 
 const APP_ID = 'ennea-typen';
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '3.0.0';
 
 const CACHE_PREFIX = `${APP_ID}-`;
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
@@ -38,6 +38,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './images/enneagramm.svg',
   './lib/config.js',
+  './lib/i18n.js',
   './lib/db.js',
   './lib/zip.js',
   './lib/merge.js',
@@ -48,11 +49,13 @@ const PRECACHE_URLS = [
   './lib/update.js',
   './lib/header-menu.js',
   './lib/items.js',
+  './lib/items.en.js',
   './lib/scoring.js',
   './lib/conditions.js',
   './lib/profiles.js',
   './lib/radar.js',
   './lib/types.js',
+  './lib/types.en.js',
   './icons/icon-32.png',
   './icons/icon-180.png',
   './icons/icon-192.png',
@@ -140,7 +143,7 @@ async function sameOrigin(request, url) {
       const shell = await cache.match('./index.html');
       if (shell) return shell;
     }
-    return new Response('Offline – diese Datei ist nicht im Cache.', {
+    return new Response('Offline – diese Datei ist nicht im Cache. / Offline: this file is not cached.', {
       status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
   }

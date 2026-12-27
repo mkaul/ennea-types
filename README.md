@@ -1,4 +1,17 @@
-# Enneagramm-Typen
+# Enneagramm-Typen · Ennea Types
+
+**English:** A free Enneagram self-test as an offline web app, in German and English (switch **DE/EN** in the header).
+54 statements, 36 comparisons and a self-check lead to a profile with the fixation and blockage behind each type. When
+an answer is “it depends”, the app asks on what, and turns this into if-then rules and extra curves in a radar chart, also
+per role. Several people or runs can be overlaid, and the app says honestly how unambiguous a result is. No server, no
+tracking, no dependencies, no build: answers stay in your browser. Code: MIT. Test content: CC0.
+
+> **Not scientifically validated.** The test is meant for self-reflection. It is no diagnosis and not suitable for
+> personnel selection. The English version is a translation; whether both languages measure alike has not been studied.
+
+Run it locally with `npm run serve` (Node ≥ 22), then open http://127.0.0.1:8001. The documentation below is in German.
+
+---
 
 Ein freier Enneagramm-Selbsttest als Offline-App: 54 Aussagen, 36 Vergleiche und ein Selbstabgleich, dazu Profil,
 Vergleich mehrerer Personen mittels Spinnenetzdiagramm (Radar-Chart) und eine ehrliche Angabe, wie eindeutig das Ergebnis ist.
@@ -22,6 +35,8 @@ Nach dem ersten Öffnen läuft die App ohne Netz. Die Daten hängen an der Adres
 
 ## Was den Test auszeichnet
 
+- **Deutsch und Englisch:** Der Schalter DE/EN in der Kopfzeile wechselt jederzeit, ohne Neuladen. Antworten gelten in
+  beiden Sprachen. Eigene Eingaben (Profilnamen, Rollen, eigene Bedingungen) werden nicht übersetzt.
 - **Gleicher Aufbau für alle Typen:** Wer gern zustimmt oder oft die Mitte wählt, landet dadurch nicht bei einem
   bestimmten Typ. Ein Test prüft das bei jeder Änderung.
 - **Vergleiche gegen Wunschantworten:** Jeder Typ trifft einmal auf jeden anderen: eine Situation, zwei ähnlich
@@ -64,4 +79,4 @@ Keine Abhängigkeiten, kein Build.
 
 Code: [MIT](LICENSE). Aussagen, Typtexte und Bilder: [CC0 1.0](LICENSE-CONTENT). 34 Aussagen beruhen auf gemeinfreien
 Items des [International Personality Item Pool](https://ipip.ori.org/). Die Nummer steht jeweils in `lib/items.js` und
-in der App unter „Über den Test“.
+in der App unter „Über den Test“. Die englische Fassung dieser Aussagen folgt dem Wortlaut der Items.

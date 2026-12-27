@@ -8,7 +8,8 @@ import { mountHeaderMenu } from './lib/header-menu.js';
 import { registerServiceWorker } from './lib/update.js';
 import { pickFiles } from './lib/files.js';
 import { readProfiles, sortByUpdate, setTone } from './lib/profiles.js';
-import { TYPES, TYPE_NAMES } from './lib/types.js';
+import { TYPES } from './lib/types.js';
+import { t, onLangChange } from './lib/i18n.js';
 import { NONE, score, progress, certainty, answerHints, cleanChoice } from './lib/scoring.js';
 import { CONDITIONS, viewsOf, shifts, ruleOf, undecidedPairs, openFollowUps, nextFollowUp, reasonPattern, ownConditions } from './lib/conditions.js';
 import { PAIRS, SHEETS } from './lib/items.js';
@@ -20,22 +21,29 @@ mountHeaderMenu({ current: 'result' });
 const $ = id => document.getElementById(id);
 const MAX = SERIES_STYLES.length;
 
-const HINTS = {
-  uniform: 'Fast alle Aussagen haben dieselbe Antwort. Daraus lässt sich kein Muster ablesen.',
-  middle: 'Mindestens die Hälfte der Aussagen steht auf „teils, teils“. Das Profil fällt dadurch flach aus.',
-  agreeing: 'Auch gegensätzlichen Aussagen wurde meist zugestimmt. Der Vergleich der Typen bleibt fair, das Ergebnis ist aber unschärfer.',
-  disagreeing: 'Auch gegensätzliche Aussagen wurden meist abgelehnt. Der Vergleich der Typen bleibt fair, das Ergebnis ist aber unschärfer.',
-  undecided: 'Bei mindestens einem Drittel der Vergleiche kommt es darauf an. Das allgemeine Bild fällt dadurch flacher aus. Mehr sagen hier deine Bedingungen.',
-  side: 'Bei den Vergleichen wurde fast immer dieselbe Seite gewählt. Der zweite Schritt sagt deshalb wenig aus.',
-  parts: 'Aussagen und Vergleiche zeichnen verschiedene Bilder. Verlass dich hier eher auf die Beschreibungen als auf die Zahlen.',
-};
+const hintText = key => ({
+  uniform: t('Fast alle Aussagen haben dieselbe Antwort. Daraus lässt sich kein Muster ablesen.',
+    'Almost all statements have the same answer. No pattern can be read from that.'),
+  middle: t('Mindestens die Hälfte der Aussagen steht auf „teils, teils“. Das Profil fällt dadurch flach aus.',
+    'At least half of the statements are set to “partly”. The profile therefore comes out flat.'),
+  agreeing: t('Auch gegensätzlichen Aussagen wurde meist zugestimmt. Der Vergleich der Typen bleibt fair, das Ergebnis ist aber unschärfer.',
+    'Even opposite statements were mostly agreed with. The comparison of types stays fair, but the result is less sharp.'),
+  disagreeing: t('Auch gegensätzliche Aussagen wurden meist abgelehnt. Der Vergleich der Typen bleibt fair, das Ergebnis ist aber unschärfer.',
+    'Even opposite statements were mostly rejected. The comparison of types stays fair, but the result is less sharp.'),
+  undecided: t('Bei mindestens einem Drittel der Vergleiche kommt es darauf an. Das allgemeine Bild fällt dadurch flacher aus. Mehr sagen hier deine Bedingungen.',
+    'For at least a third of the comparisons it depends. The general picture therefore comes out flatter. Your conditions tell more here.'),
+  side: t('Bei den Vergleichen wurde fast immer dieselbe Seite gewählt. Der zweite Schritt sagt deshalb wenig aus.',
+    'In the comparisons the same side was chosen almost every time. The second step therefore says little.'),
+  parts: t('Aussagen und Vergleiche zeichnen verschiedene Bilder. Verlass dich hier eher auf die Beschreibungen als auf die Zahlen.',
+    'Statements and comparisons paint different pictures. Rely on the descriptions rather than the numbers here.'),
+})[key];
 
 let stored = [];
 const loaded = []; // opened from files, never written to the database
 // key → colour slot. A profile keeps its colour while it stays selected.
 const selected = new Map();
 
-const typeName = t => `${t} · ${TYPE_NAMES[t - 1]}`;
+const typeName = n => `${n} · ${TYPES[n - 1].name}`;
 const show = v => (v === null ? '–' : String(Math.round(v)));
 
 // A profile is followed by its views: what changes with conditions and roles.
@@ -55,19 +63,25 @@ function select(key) {
   return true;
 }
 
-// Built once, so that opened descriptions stay open when the selection changes.
+// Built once per language, so that opened descriptions stay open when the
+// selection changes.
 const typeValues = TYPES.map(() => h('span', { class: 'type-values' }));
-$('types').append(...TYPES.map((type, i) =>
-  h('details', { class: 'type', id: `typ-${i + 1}` },
-    h('summary', {}, h('span', { class: 'type-title' }, typeName(i + 1)), typeValues[i]),
-    h('p', {}, h('strong', {}, 'Antrieb: '), `${type.motive}.`),
-    ...type.portrait.map(p => h('p', {}, p)),
-    h('p', {}, h('strong', {}, 'Fixierung: '), type.fixation),
-    h('p', {}, h('strong', {}, 'Blockade: '), type.block),
-    h('p', {}, h('strong', {}, 'Stärken: '), type.strengths),
-    h('p', {}, h('strong', {}, 'Unter Druck: '), type.pressure),
-    h('p', {}, h('strong', {}, 'Leicht zu verwechseln: '), type.contrast),
-    h('p', {}, h('strong', {}, 'Frage zum Mitnehmen: '), type.question))));
+
+function buildTypes() {
+  const open = new Set([...$('types').querySelectorAll('details[open]')].map(e => e.id));
+  const line = (label, text) => h('p', {}, h('strong', {}, label), text);
+  $('types').replaceChildren(...TYPES.map((type, i) =>
+    h('details', { class: 'type', id: `typ-${i + 1}`, open: open.has(`typ-${i + 1}`) },
+      h('summary', {}, h('span', { class: 'type-title' }, typeName(i + 1)), typeValues[i]),
+      line(t('Antrieb: ', 'Drive: '), `${type.motive}.`),
+      ...type.portrait.map(p => h('p', {}, p)),
+      line(t('Fixierung: ', 'Fixation: '), type.fixation),
+      line(t('Blockade: ', 'Blockage: '), type.block),
+      line(t('Stärken: ', 'Strengths: '), type.strengths),
+      line(t('Unter Druck: ', 'Under pressure: '), type.pressure),
+      line(t('Leicht zu verwechseln: ', 'Easily confused: '), type.contrast),
+      line(t('Frage zum Mitnehmen: ', 'A question to take with you: '), type.question))));
+}
 
 function renderTypeValues(series) {
   typeValues.forEach((box, i) => box.replaceChildren(...series.map(s =>
@@ -80,18 +94,19 @@ function renderTypeValues(series) {
 function pickRow({ key, profile, view, label }) {
   const p = progress(profile.answers);
   const slot = selected.get(key);
-  const state = view ? `${view.count} ${view.count === 1 ? 'Vergleich' : 'Vergleiche'}` : p.open ? `${p.percent} %` : 'vollständig';
+  const state = view ? `${view.count} ${view.count === 1 ? t('Vergleich', 'comparison') : t('Vergleiche', 'comparisons')}`
+    : p.open ? t(`${p.percent} %`, `${p.percent}%`) : t('vollständig', 'complete');
   return h('label', { class: `pick${view ? ' pick-view' : ''}` },
     h('input', {
       type: 'checkbox', checked: slot !== undefined,
       onchange: e => {
         if (!e.target.checked) selected.delete(key);
-        else if (!select(key)) toast(`Höchstens ${MAX} Kurven gleichzeitig.`);
+        else if (!select(key)) toast(t(`Höchstens ${MAX} Kurven gleichzeitig.`, `No more than ${MAX} curves at a time.`));
         render();
       },
     }),
     slot === undefined ? h('span', { class: 'series-key', style: 'width:36px' }) : legendKey(slot),
-    h('span', { class: 'pick-name' }, view ? h('span', { class: 'sr-only' }, label.slice(0, -view.name.length)) : null, view ? `${view.kind === 'role' ? 'Rolle: ' : ''}${view.name}` : label),
+    h('span', { class: 'pick-name' }, view ? h('span', { class: 'sr-only' }, label.slice(0, -view.name.length)) : null, view ? `${view.kind === 'role' ? t('Rolle: ', 'Role: ') : ''}${view.name}` : label),
     h('span', { class: 'muted small' }, state));
 }
 
@@ -115,19 +130,19 @@ function render() {
     }));
   // Only curves of one person: the name would repeat itself in every label.
   if (series.some(s => s.view) && new Set(series.map(s => s.parent ?? s.key)).size === 1) {
-    for (const s of series) s.label = s.view ? s.view.name : 'Allgemein';
+    for (const s of series) s.label = s.view ? s.view.name : t('Allgemein', 'General');
   }
 
   $('chart').replaceChildren(renderRadar(series.filter(s => s.progress.answered)));
   $('legend').replaceChildren(...series.map(s =>
-    h('li', {}, legendKey(s.slot), h('span', {}, s.label, s.progress.open ? ' (vorläufig)' : ''))));
+    h('li', {}, legendKey(s.slot), h('span', {}, s.label, s.progress.open ? t(' (vorläufig)', ' (preliminary)') : ''))));
 
   renderViewChart(series.filter(s => s.view));
 
   const open = series.filter(s => s.progress.open);
   $('incomplete').hidden = open.length === 0;
   $('incomplete').textContent = open.length
-    ? `Noch nicht vollständig: ${open.map(s => `${s.label} (${s.progress.open} offen)`).join(', ')}. Diese Werte sind vorläufig.`
+    ? `${t('Noch nicht vollständig', 'Not yet complete')}: ${open.map(s => `${s.label} (${s.progress.open} ${t('offen', 'open')})`).join(', ')}. ${t('Diese Werte sind vorläufig.', 'These values are preliminary.')}`
     : '';
 
   $('verdicts').replaceChildren(...series.flatMap(s => (s.view ? [viewCard(s)] : [verdictCard(s), conditionCard(s)])).filter(Boolean));
@@ -149,50 +164,52 @@ function renderViewChart(series) {
   const range = Math.max(5, Math.ceil(largest / 5) * 5);
   $('view-chart').replaceChildren(renderRadar(curves, { range }));
   $('view-legend').replaceChildren(...curves.map(s => h('li', {}, legendKey(s.slot), h('span', {}, s.label))));
-  $('view-chart-help').textContent = `Vergrößert dargestellt: Die mittlere Linie (0) ist das allgemeine Bild. Weiter außen ist ein Typ dann stärker, weiter innen schwächer. Der Rand steht für ${range} Punkte Unterschied.`;
+  $('view-chart-help').textContent = t(`Vergrößert dargestellt: Die mittlere Linie (0) ist das allgemeine Bild. Weiter außen ist ein Typ dann stärker, weiter innen schwächer. Der Rand steht für ${range} Punkte Unterschied.`,
+    `Shown enlarged: the middle line (0) is the general picture. Further out a type is stronger, further in weaker. The rim stands for a difference of ${range} points.`);
 }
 
-const listTypes = types => types.map(typeName).join(types.length === 2 ? ' und ' : ', ').replace(/, ([^,]*)$/, ' und $1');
+const listTypes = types => types.map(typeName).join(types.length === 2 ? t(' und ', ' and ') : ', ').replace(/, ([^,]*)$/, t(' und $1', ' and $1'));
 
 const WHERE = {
-  met: () => ['Sind deine Bedingungen erfüllt, weisen die Antworten'],
-  unmet: () => ['Sind sie nicht erfüllt, weisen die Antworten'],
-  role: view => ['In der Rolle ', h('strong', {}, view.name), ' weisen deine Antworten'],
+  met: () => [t('Sind deine Bedingungen erfüllt, weisen die Antworten', 'When your conditions are met, the answers point')],
+  unmet: () => [t('Sind sie nicht erfüllt, weisen die Antworten', 'When they are not met, the answers point')],
+  role: view => [t('In der Rolle ', 'In the role '), h('strong', {}, view.name), t(' weisen deine Antworten', ' your answers point')],
 };
 
 function verdictText({ level, leading }, view) {
-  const where = view ? WHERE[view.kind](view) : ['Deine Antworten weisen'];
-  if (level === 'none') return 'Für eine Aussage fehlen noch Antworten zu einigen Typen.';
-  if (level === 'clear') return [...where, ' klar auf ', h('strong', {}, `Typ ${typeName(leading[0])}`), '.'];
-  if (level === 'close') return ['Nah beieinander liegen ', h('strong', {}, `Typ ${listTypes(leading)}`), '. Die Antworten entscheiden nicht zwischen ihnen.'];
-  return 'Kein Typ tritt deutlich hervor. Lies die Beschreibungen und geh nach deinem eigenen Eindruck.';
+  const where = view ? WHERE[view.kind](view) : [t('Deine Antworten weisen', 'Your answers point')];
+  if (level === 'none') return t('Für eine Aussage fehlen noch Antworten zu einigen Typen.', 'Answers on some types are still missing before anything can be said.');
+  if (level === 'clear') return [...where, t(' klar auf ', ' clearly to '), h('strong', {}, `${t('Typ', 'Type')} ${typeName(leading[0])}`), '.'];
+  if (level === 'close') return [t('Nah beieinander liegen ', 'Close together are '), h('strong', {}, `${t('Typ', 'types')} ${listTypes(leading)}`), t('. Die Antworten entscheiden nicht zwischen ihnen.', '. The answers do not decide between them.')];
+  return t('Kein Typ tritt deutlich hervor. Lies die Beschreibungen und geh nach deinem eigenen Eindruck.', 'No type stands out clearly. Read the descriptions and go by your own impression.');
 }
 
 function choiceText(profile, { leading }) {
   const choice = cleanChoice(profile.choice);
   if (choice === null) return null;
-  if (choice === NONE) return 'Im Selbstabgleich hat keine der gezeigten Beschreibungen gepasst.';
+  if (choice === NONE) return t('Im Selbstabgleich hat keine der gezeigten Beschreibungen gepasst.', 'In the self-check none of the descriptions shown fitted.');
   const agrees = leading.includes(choice);
-  return ['Im Selbstabgleich gewählt: ', h('strong', {}, `Typ ${typeName(choice)}`),
-    agrees ? '. Das passt zu den Antworten.' : '. Die Antworten legen etwas anderes nahe; lies am besten beide Beschreibungen.'];
+  return [t('Im Selbstabgleich gewählt: ', 'Chosen in the self-check: '), h('strong', {}, `${t('Typ', 'Type')} ${typeName(choice)}`),
+    agrees ? t('. Das passt zu den Antworten.', '. That matches the answers.')
+      : t('. Die Antworten legen etwas anderes nahe; lies am besten beide Beschreibungen.', '. The answers suggest something else; best read both descriptions.')];
 }
 
 // The motive behind the leading types; nothing where no type stands out.
 function fixations({ level, leading }) {
   if (level !== 'clear' && level !== 'close') return null;
   return h('div', {},
-    h('h3', {}, leading.length > 1 ? 'Fixierungen und Blockaden dahinter' : 'Fixierung und Blockade dahinter'),
-    h('div', { class: 'fixations' }, ...leading.map(t => h('div', {},
-      h('p', {}, h('strong', {}, `${typeName(t)}. Fixierung: `), TYPES[t - 1].fixation),
-      h('p', {}, h('strong', {}, 'Blockade: '), TYPES[t - 1].block)))),
-    h('p', { class: 'muted small', style: 'margin:0.6rem 0 0' }, 'Das ist eine Deutung, kein Befund. Prüf selbst, was davon du an dir kennst.'));
+    h('h3', {}, leading.length > 1 ? t('Fixierungen und Blockaden dahinter', 'The fixations and blockages behind them') : t('Fixierung und Blockade dahinter', 'The fixation and blockage behind it')),
+    h('div', { class: 'fixations' }, ...leading.map(n => h('div', {},
+      h('p', {}, h('strong', {}, `${typeName(n)}. ${t('Fixierung', 'Fixation')}: `), TYPES[n - 1].fixation),
+      h('p', {}, h('strong', {}, t('Blockade: ', 'Blockage: ')), TYPES[n - 1].block)))),
+    h('p', { class: 'muted small', style: 'margin:0.6rem 0 0' }, t('Das ist eine Deutung, kein Befund. Prüf selbst, was davon du an dir kennst.', 'This is an interpretation, not a finding. Check for yourself which of it you recognise.')));
 }
 
 function shiftText(profile, view) {
   const list = shifts(profile, view.answers);
-  if (!list.length) return 'Kein Unterschied zu deinem allgemeinen Bild.';
+  if (!list.length) return t('Kein Unterschied zu deinem allgemeinen Bild.', 'No difference from your general picture.');
   const part = (label, items) => items.length > 0 && `${label}: ${items.slice(0, 3).map(e => `${typeName(e.type)} (${signed(e.diff)})`).join(', ')}`;
-  return `Gegenüber deinem allgemeinen Bild ${[part('stärker', list.filter(e => e.diff > 0)), part('schwächer', list.filter(e => e.diff < 0))].filter(Boolean).join('; ')}.`;
+  return `${t('Gegenüber deinem allgemeinen Bild', 'Compared with your general picture')} ${[part(t('stärker', 'stronger'), list.filter(e => e.diff > 0)), part(t('schwächer', 'weaker'), list.filter(e => e.diff < 0))].filter(Boolean).join('; ')}.`;
 }
 
 const cardTitle = (s, text = s.label) => h('h2', { style: 'margin:0;display:flex;align-items:center;gap:0.5rem' }, legendKey(s.slot), h('span', {}, text));
@@ -205,24 +222,29 @@ function viewCard(s) {
   const result = certainty(view.answers);
   const general = certainty(profile.answers);
   const same = result.level === general.level && result.leading.join() === general.leading.join();
-  const basis = `Beruht auf ${view.count} von ${PAIRS.length} Vergleichen. Alles Übrige stammt aus den allgemeinen Antworten, deshalb fallen die Unterschiede eher klein aus.`;
+  const basis = t(`Beruht auf ${view.count} von ${PAIRS.length} Vergleichen. Alles Übrige stammt aus den allgemeinen Antworten, deshalb fallen die Unterschiede eher klein aus.`,
+    `Based on ${view.count} of ${PAIRS.length} comparisons. Everything else comes from the general answers, so the differences tend to be small.`);
   return h('article', { class: `card stack verdict-card view-card series-${s.slot + 1}`, 'data-level': result.level, 'data-kind': view.kind },
     cardTitle(s),
-    h('p', { class: 'verdict' }, ...(view.count < MIN_PAIRS ? ['Noch zu wenige Vergleiche für eine Aussage.'] : [verdictText(result, view)].flat())),
+    h('p', { class: 'verdict' }, ...(view.count < MIN_PAIRS ? [t('Noch zu wenige Vergleiche für eine Aussage.', 'Still too few comparisons to say anything.')] : [verdictText(result, view)].flat())),
     h('p', { class: 'view-shifts', style: 'margin:0' }, shiftText(profile, view)),
     same || view.count < MIN_PAIRS ? null : fixations(result),
-    h('p', { class: 'muted small', style: 'margin:0' }, view.kind === 'unmet' ? `${basis} Diese Kurve ist das Gegenstück zu „Bedingung erfüllt“.` : basis));
+    h('p', { class: 'muted small', style: 'margin:0' }, view.kind === 'unmet' ? `${basis} ${t('Diese Kurve ist das Gegenstück zu „Bedingung erfüllt“.', 'This curve is the counterpart of “condition met”.')}` : basis));
 }
 
 function patternText(profile) {
   const { total, enough, top, agrees } = reasonPattern(profile);
-  if (!enough) return `Bisher ${total === 1 ? 'ist eine dieser Fragen' : `sind ${total} dieser Fragen`} genannt. Für ein Muster ist das zu wenig.`;
-  if (!top) return 'Keine dieser Fragen sticht deutlich hervor.';
-  return [`Am häufigsten entscheidet: „${CONDITIONS[top - 1].question}“ Das ist das Anliegen von `, h('strong', {}, `Typ ${typeName(top)}`),
-    agrees ? '. Es passt zu deinen übrigen Antworten.' : `. Deine übrigen Antworten legen das nicht nahe. Lies die Beschreibung von Typ ${top} trotzdem: Vielleicht ist es ein Motiv, das man deinem Verhalten nicht ansieht.`];
+  if (!enough) return t(`Bisher ${total === 1 ? 'ist eine dieser Fragen' : `sind ${total} dieser Fragen`} genannt. Für ein Muster ist das zu wenig.`,
+    `So far ${total === 1 ? 'one of these questions has' : `${total} of these questions have`} been named. That is too few for a pattern.`);
+  if (!top) return t('Keine dieser Fragen sticht deutlich hervor.', 'None of these questions clearly stands out.');
+  return [t(`Am häufigsten entscheidet: „${CONDITIONS[top - 1].question}“ Das ist das Anliegen von `, `What decides most often: “${CONDITIONS[top - 1].question}” That is the concern of `),
+    h('strong', {}, `${t('Typ', 'type')} ${typeName(top)}`),
+    agrees ? t('. Es passt zu deinen übrigen Antworten.', '. It matches your other answers.')
+      : t(`. Deine übrigen Antworten legen das nicht nahe. Lies die Beschreibung von Typ ${top} trotzdem: Vielleicht ist es ein Motiv, das man deinem Verhalten nicht ansieht.`,
+        `. Your other answers do not suggest it. Read the description of type ${top} all the same: it may be a motive that does not show in your behaviour.`)];
 }
 
-const TONE_LABELS = { good: 'günstig', neutral: 'weder noch', bad: 'ungünstig' };
+const toneLabels = () => ({ good: t('günstig', 'favourable'), neutral: t('weder noch', 'neither'), bad: t('ungünstig', 'unfavourable') });
 
 // Own words: only the person knows whether they name a favourable case.
 function toneQuestions(s) {
@@ -238,16 +260,17 @@ function toneQuestions(s) {
       render();
     } catch (err) {
       console.error(err);
-      toast(`Die Einordnung wurde NICHT gespeichert: ${err.message}`, { type: 'error', timeout: 8000 });
+      toast(`${t('Die Einordnung wurde NICHT gespeichert', 'The rating was NOT saved')}: ${err.message}`, { type: 'error', timeout: 8000 });
     }
   };
   return h('div', { class: 'tones' },
-    h('h3', {}, 'Deine eigenen Bedingungen'),
-    h('p', { class: 'muted small', style: 'margin:0' }, 'Ist das für dich eher ein günstiger oder ein ungünstiger Umstand? Danach zählt die Bedingung auch für die Kurven „erfüllt“ (günstig) und „nicht erfüllt“ (ungünstig). „Weder noch“ bleibt außen vor.'),
+    h('h3', {}, t('Deine eigenen Bedingungen', 'Your own conditions')),
+    h('p', { class: 'muted small', style: 'margin:0' }, t('Ist das für dich eher ein günstiger oder ein ungünstiger Umstand? Danach zählt die Bedingung auch für die Kurven „erfüllt“ (günstig) und „nicht erfüllt“ (ungünstig). „Weder noch“ bleibt außen vor.',
+      'Is this rather a favourable or an unfavourable circumstance for you? Accordingly the condition also counts for the curves “met” (favourable) and “not met” (unfavourable). “Neither” is left out.')),
     ...own.map(entry => h('div', { class: 'tone-row' },
       h('span', {}, `${entry.when} …`),
-      h('div', { class: 'tone-options', role: 'group', 'aria-label': `${entry.when}: günstig oder ungünstig?` },
-        ...Object.entries(TONE_LABELS).map(([tone, label]) => h('button', {
+      h('div', { class: 'tone-options', role: 'group', 'aria-label': `${entry.when}: ${t('günstig oder ungünstig?', 'favourable or unfavourable?')}` },
+        ...Object.entries(toneLabels()).map(([tone, label]) => h('button', {
           type: 'button', class: 'btn btn-option', 'data-key': `tone-${s.profile.id}-${entry.pairIds[0]}-${tone}`,
           'aria-pressed': String(entry.tone === tone), onclick: () => judge(entry, tone),
         }, label))))));
@@ -266,23 +289,24 @@ function conditionCard(s) {
   const open = openFollowUps(s.profile).length;
   const next = nextFollowUp(s.profile);
   return h('article', { class: `card stack condition-card series-${s.slot + 1}` },
-    cardTitle(s, 'Worauf es bei dir ankommt'),
-    h('p', { style: 'margin:0' }, `Bei ${undecided.length} von ${PAIRS.length} Vergleichen hast du „kommt darauf an“ gewählt.`),
+    cardTitle(s, t('Worauf es bei dir ankommt', 'What it depends on for you')),
+    h('p', { style: 'margin:0' }, t(`Bei ${undecided.length} von ${PAIRS.length} Vergleichen hast du „kommt darauf an“ gewählt.`, `You chose “it depends” in ${undecided.length} of ${PAIRS.length} comparisons.`)),
     total > 0 && h('div', {},
-      h('h3', {}, 'Was den Ausschlag gibt'),
+      h('h3', {}, t('Was den Ausschlag gibt', 'What tips the scales')),
       h('ul', { class: 'shares' }, ...named.map(c => h('li', {},
         h('span', {}, c.question),
         h('span', { class: 'share-bar', style: `width:${Math.round((c.count / named[0].count) * 100)}%`, 'aria-hidden': 'true' }),
-        h('b', {}, `${c.count} von ${c.offered}`)))),
+        h('b', {}, `${c.count} ${t('von', 'of')} ${c.offered}`)))),
       h('p', { class: 'reason-pattern', style: 'margin:0.6rem 0 0' }, ...[patternText(s.profile)].flat()),
-      h('p', { class: 'muted small', style: 'margin:0.3rem 0 0' }, '„3 von 5“ heißt: Diese Frage stand fünfmal zur Wahl und gab dreimal den Ausschlag. Dass sie zu einem Typ gehört, ist eine Annahme. Sie zählt deshalb nicht zum Gesamtwert.')),
+      h('p', { class: 'muted small', style: 'margin:0.3rem 0 0' }, t('„3 von 5“ heißt: Diese Frage stand fünfmal zur Wahl und gab dreimal den Ausschlag. Dass sie zu einem Typ gehört, ist eine Annahme. Sie zählt deshalb nicht zum Gesamtwert.',
+        '“3 of 5” means: this question was on offer five times and tipped the scales three times. That it belongs to a type is an assumption, so it does not count towards the total.'))),
     toneQuestions(s),
     rules.length > 0 && h('details', { open: rulesOpen.get(s.key) ?? rules.length <= 5, ontoggle: e => rulesOpen.set(s.key, e.target.open) },
-      h('summary', {}, `Deine Wenn-dann-Regeln (${rules.length})`),
+      h('summary', {}, `${t('Deine Wenn-dann-Regeln', 'Your if-then rules')} (${rules.length})`),
       h('ul', { class: 'rules' }, ...rules.map(({ q, rule }) => h('li', {}, h('strong', {}, q.situation),
         ...rule.map(r => h('p', {}, h('em', {}, `${r.when}: `), r.text)))))),
-    open > 0 && h('p', { class: 'follow-up-link', style: 'margin:0' }, `${open === 1 ? 'Eine Nachfrage dazu ist' : `${open} Nachfragen dazu sind`} noch offen. `,
-      s.stored && h('a', { href: `test.html?p=${encodeURIComponent(s.profile.id)}&b=${SHEETS.find(e => e.questions.includes(next)).key}` }, 'Beantworten')));
+    open > 0 && h('p', { class: 'follow-up-link', style: 'margin:0' }, t(`${open === 1 ? 'Eine Nachfrage dazu ist' : `${open} Nachfragen dazu sind`} noch offen. `, `${open === 1 ? 'One follow-up is' : `${open} follow-ups are`} still open. `),
+      s.stored && h('a', { href: `test.html?p=${encodeURIComponent(s.profile.id)}&b=${SHEETS.find(e => e.questions.includes(next)).key}` }, t('Beantworten', 'Answer'))));
 }
 
 function verdictCard(s) {
@@ -296,14 +320,14 @@ function verdictCard(s) {
     choice && h('p', { class: 'verdict-choice', style: 'margin:0' }, ...[choice].flat()),
     fixations(result),
     result.level !== 'none' && h('div', {},
-      h('h3', {}, 'Liegt vorn in … % der Neuberechnungen'),
+      h('h3', {}, t('Liegt vorn in … % der Neuberechnungen', 'Comes first in … % of recalculations')),
       h('ul', { class: 'shares' }, ...order.map(({ type, share }) => h('li', {},
         h('span', {}, typeName(type)),
         h('span', { class: 'share-bar', style: `width:${Math.round(share * 100)}%`, 'aria-hidden': 'true' }),
-        h('b', {}, `${Math.round(share * 100)} %`))))),
+        h('b', {}, t(`${Math.round(share * 100)} %`, `${Math.round(share * 100)}%`)))))),
     hints.length > 0 && h('div', {},
-      h('h3', {}, 'Hinweise zu den Antworten'),
-      h('ul', { class: 'hints' }, ...hints.map(k => h('li', {}, HINTS[k])))));
+      h('h3', {}, t('Hinweise zu den Antworten', 'Notes on your answers')),
+      h('ul', { class: 'hints' }, ...hints.map(k => h('li', {}, hintText(k))))));
 }
 
 function renderValues(series) {
@@ -315,15 +339,15 @@ function renderValues(series) {
     const values = series.map(s => s.scores[i].total).filter(v => v !== null).map(Math.round);
     return values.length > 1 ? Math.max(...values) - Math.min(...values) : 0;
   };
-  const largest = compare ? Math.max(...TYPE_NAMES.map((_, i) => spread(i))) : 0;
+  const largest = compare ? Math.max(...TYPES.map((_, i) => spread(i))) : 0;
 
   $('values').replaceChildren(
     h('thead', {}, h('tr', {},
-      h('th', { scope: 'col' }, 'Typ'),
+      h('th', { scope: 'col' }, t('Typ', 'Type')),
       ...series.map(s => h('th', { scope: 'col' }, legendKey(s.slot), s.label)),
-      compare && h('th', { scope: 'col' }, 'Abstand'))),
+      compare && h('th', { scope: 'col' }, t('Abstand', 'Gap')))),
     h('tbody', {},
-      ...TYPE_NAMES.map((_, i) => h('tr', {},
+      ...TYPES.map((_, i) => h('tr', {},
         h('th', { scope: 'row' }, typeName(i + 1)),
         ...series.map(({ scores }) => h('td', {}, show(scores[i].total), h('small', {}, `${show(scores[i].statements)} | ${show(scores[i].pairs)}`))),
         compare && h('td', { class: largest > 0 && spread(i) === largest ? 'is-large' : null }, String(spread(i)))))),
@@ -332,10 +356,10 @@ function renderValues(series) {
   const box = $('differences');
   box.hidden = !compare;
   if (compare) {
-    const top = TYPE_NAMES.map((_, i) => i + 1).filter(t => spread(t - 1) === largest);
+    const top = TYPES.map((_, i) => i + 1).filter(n => spread(n - 1) === largest);
     box.textContent = largest === 0
-      ? 'Die ausgewählten Kurven haben überall dieselben Werte.'
-      : `Größter Unterschied: ${largest} ${largest === 1 ? 'Punkt' : 'Punkte'} bei Typ ${listTypes(top)}.`;
+      ? t('Die ausgewählten Kurven haben überall dieselben Werte.', 'The selected curves have the same values everywhere.')
+      : t(`Größter Unterschied: ${largest} ${largest === 1 ? 'Punkt' : 'Punkte'} bei Typ ${listTypes(top)}.`, `Largest difference: ${largest} ${largest === 1 ? 'point' : 'points'} for type ${listTypes(top)}.`);
   }
 }
 
@@ -345,12 +369,14 @@ $('btn-compare').addEventListener('click', async () => {
   for (const file of files) {
     try {
       const profiles = await readProfiles(file);
-      if (!profiles.length) toast(`${file.name} enthält kein Profil.`, { type: 'error' });
+      if (!profiles.length) toast(t(`${file.name} enthält kein Profil.`, `${file.name} contains no profile.`), { type: 'error' });
       for (const profile of profiles) {
         // Same file opened twice → one entry.
         const key = `file:${profile.id}:${profile.updatedAt}`;
         if (!loaded.some(e => e.key === key)) {
-          loaded.push({ key, profile, label: `${profile.name} · Datei vom ${formatDateTime(profile.updatedAt) || 'unbekannt'}` });
+          // A getter, so that the label follows the language switch.
+          const date = () => formatDateTime(profile.updatedAt) || t('unbekannt', 'unknown');
+          loaded.push({ key, profile, get label() { return t(`${profile.name} · Datei vom ${date()}`, `${profile.name} · file from ${date()}`); } });
         }
         if (!selected.has(key) && !select(key)) skipped++;
       }
@@ -359,7 +385,7 @@ $('btn-compare').addEventListener('click', async () => {
       toast(`${file.name}: ${err.message}`, { type: 'error', timeout: 8000 });
     }
   }
-  if (skipped) toast(`Höchstens ${MAX} Kurven gleichzeitig – ${skipped} nicht angehakt.`, { timeout: 5000 });
+  if (skipped) toast(t(`Höchstens ${MAX} Kurven gleichzeitig – ${skipped} nicht angehakt.`, `No more than ${MAX} curves at a time: ${skipped} not ticked.`), { timeout: 5000 });
   render();
 });
 
@@ -367,6 +393,9 @@ async function load() {
   stored = sortByUpdate(await db.getAll('profiles'));
   render();
 }
+
+onLangChange(() => { buildTypes(); render(); });
+buildTypes();
 
 try {
   stored = sortByUpdate(await db.getAll('profiles'));
@@ -382,5 +411,5 @@ try {
   db.onChange(load);
 } catch (err) {
   console.error(err);
-  toast(`Daten konnten nicht geladen werden: ${err.message}`, { type: 'error', timeout: 8000 });
+  toast(`${t('Daten konnten nicht geladen werden', 'Data could not be loaded')}: ${err.message}`, { type: 'error', timeout: 8000 });
 }

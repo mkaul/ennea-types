@@ -12,6 +12,7 @@ import {
   CONDITIONS, rolesOf, roleKey, undecidedPairs, conditionOf, isResolved, ownConditions, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf, viewsOf, shifts, reasonPattern,
 } from '../lib/conditions.js';
 import { encodePng, pngInfo, drawDefaultIcon } from '../tools/png.js';
+import { getLang, setLang } from '../lib/i18n.js';
 
 // Archive written by macOS `zip -r` — folder entry, UTF-8 name "grüße.txt",
 // one DEFLATE and one STORED entry.
@@ -83,7 +84,58 @@ export function profileWithConditions() {
   return { id: 'c', name: 'Bedingungen', answers, choice: null, conditions };
 }
 
+// Runs fn with the content in the given language.
+function inLanguage(lang, fn) {
+  const before = getLang();
+  setLang(lang, { persist: false });
+  try { return fn(); } finally { setLang(before, { persist: false }); }
+}
+
+// Every text of the test content, in the current language.
+const contentTexts = () => [
+  ...STATEMENTS.map(q => q.text),
+  ...PAIRS.flatMap(q => [q.situation, q.left.text, q.right.text, ...q.conditions.map(c => c.text)]),
+  ...TYPES.flatMap(type => Object.values(type).flat()),
+  ...CONDITIONS.flatMap(c => [c.question, c.when]),
+];
+
 export const tests = [
+  {
+    name: 'Zweisprachig: jeder Testinhalt steht auf Deutsch und Englisch da',
+    run() {
+      const de = inLanguage('de', contentTexts);
+      const en = inLanguage('en', contentTexts);
+      assert.equal(en.length, de.length);
+      en.forEach((text, i) => {
+        assert.ok(typeof text === 'string' && text.trim(), `Englisch fehlt zu: ${de[i]}`);
+        assert.ok(text !== de[i], `nicht übersetzt: ${de[i]}`);
+        assert.ok(!/[äöüß]/i.test(text.replace('Óscar', '')), `Umlaut im Englischen: ${text}`);
+      });
+    },
+  },
+  {
+    name: 'Zweisprachig: Beschreibungen verraten auch auf Englisch weder Nummer noch Name',
+    run() {
+      inLanguage('en', () => TYPES.forEach((type, i) => {
+        const portrait = [...type.portrait, type.fixation, type.block].join(' ');
+        assert.ok(!/\bType\b|\d/.test(portrait), `Typ ${i + 1}: Nummer im Porträt`);
+        assert.ok(!portrait.toLowerCase().includes(type.name.toLowerCase()), `Typ ${i + 1}: Name im Porträt`);
+      }));
+    },
+  },
+  {
+    name: 'Zweisprachig: Regeln und Kurven folgen der Sprache, Antworten bleiben',
+    run() {
+      const q = PAIRS.find(p => p.id === 'w25');
+      const p = { answers: { w25: 2 }, conditions: { w25: { reason: 'kraft', then: 0 } } };
+      inLanguage('en', () => {
+        assert.deepEqual(ruleOf(p, q), [{ when: 'If I still have the energy for it', text: q.left.text }, { when: 'Otherwise', text: q.right.text }]);
+        assert.equal(whenText({ reason: 'anderes', text: 'when I am rested.' }, q), 'If I am rested');
+        assert.deepEqual(viewsOf(p).map(v => v.name), ['Condition met', 'Condition not met']);
+      });
+      inLanguage('de', () => assert.equal(ruleOf(p, q)[0].when, 'Wenn meine Kraft dafür noch reicht'));
+    },
+  },
   // ── ZIP ──────────────────────────────────────────────────────────────────
   { name: 'crc32: Standard-Prüfwert', async run() {
     assert.equal(crc32(new TextEncoder().encode('123456789')), 0xCBF43926);
@@ -560,6 +612,9 @@ export const tests = [
 ];
 
 export async function runTests({ env = 'any', onResult = () => {} } = {}) {
+  // The expected texts are German, whatever the browser is set to.
+  const before = getLang();
+  setLang('de', { persist: false });
   const results = [];
   for (const t of tests) {
     if (t.env === 'browser' && env !== 'browser') continue;
@@ -568,5 +623,6 @@ export async function runTests({ env = 'any', onResult = () => {} } = {}) {
     catch (err) { results.push({ name: t.name, ok: false, error: err?.message || String(err), ms: performance.now() - start }); }
     onResult(results.at(-1));
   }
+  setLang(before, { persist: false });
   return results;
 }
