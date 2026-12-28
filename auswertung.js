@@ -12,7 +12,7 @@ import { TYPES } from './lib/types.js';
 import { t, onLangChange } from './lib/i18n.js';
 import { NONE, score, progress, certainty, answerHints, cleanChoice } from './lib/scoring.js';
 import { CONDITIONS, viewsOf, shifts, ruleOf, undecidedPairs, openFollowUps, nextFollowUp, reasonPattern, ownConditions } from './lib/conditions.js';
-import { PAIRS, SHEETS } from './lib/items.js';
+import { PAIRS, STATEMENTS, SHEETS } from './lib/items.js';
 import { renderRadar, legendKey, signed, SERIES_STYLES } from './lib/radar.js';
 
 registerServiceWorker();
@@ -94,7 +94,8 @@ function renderTypeValues(series) {
 function pickRow({ key, profile, view, label }) {
   const p = progress(profile.answers);
   const slot = selected.get(key);
-  const state = view ? `${view.count} ${view.count === 1 ? t('Vergleich', 'comparison') : t('Vergleiche', 'comparisons')}`
+  const unit = !view?.statements ? [t('Vergleich', 'comparison'), t('Vergleiche', 'comparisons')] : [t('Antwort', 'answer'), t('Antworten', 'answers')];
+  const state = view ? `${view.count} ${unit[view.count === 1 ? 0 : 1]}`
     : p.open ? t(`${p.percent} %`, `${p.percent}%`) : t('vollständig', 'complete');
   return h('label', { class: `pick${view ? ' pick-view' : ''}` },
     h('input', {
@@ -222,11 +223,15 @@ function viewCard(s) {
   const result = certainty(view.answers);
   const general = certainty(profile.answers);
   const same = result.level === general.level && result.leading.join() === general.leading.join();
-  const basis = t(`Beruht auf ${view.count} von ${PAIRS.length} Vergleichen. Alles Übrige stammt aus den allgemeinen Antworten, deshalb fallen die Unterschiede eher klein aus.`,
-    `Based on ${view.count} of ${PAIRS.length} comparisons. Everything else comes from the general answers, so the differences tend to be small.`);
+  const pairs = view.count - view.statements;
+  const from = view.statements
+    ? t(`${pairs} von ${PAIRS.length} Vergleichen und ${view.statements} von ${STATEMENTS.length} Aussagen`, `${pairs} of ${PAIRS.length} comparisons and ${view.statements} of ${STATEMENTS.length} statements`)
+    : t(`${pairs} von ${PAIRS.length} Vergleichen`, `${pairs} of ${PAIRS.length} comparisons`);
+  const basis = t(`Beruht auf ${from}. Alles Übrige stammt aus den allgemeinen Antworten, deshalb fallen die Unterschiede eher klein aus.`,
+    `Based on ${from}. Everything else comes from the general answers, so the differences tend to be small.`);
   return h('article', { class: `card stack verdict-card view-card series-${s.slot + 1}`, 'data-level': result.level, 'data-kind': view.kind },
     cardTitle(s),
-    h('p', { class: 'verdict' }, ...(view.count < MIN_PAIRS ? [t('Noch zu wenige Vergleiche für eine Aussage.', 'Still too few comparisons to say anything.')] : [verdictText(result, view)].flat())),
+    h('p', { class: 'verdict' }, ...(view.count < MIN_PAIRS ? [t('Noch zu wenige Antworten für eine Aussage.', 'Still too few answers to say anything.')] : [verdictText(result, view)].flat())),
     h('p', { class: 'view-shifts', style: 'margin:0' }, shiftText(profile, view)),
     same || view.count < MIN_PAIRS ? null : fixations(result),
     h('p', { class: 'muted small', style: 'margin:0' }, view.kind === 'unmet' ? `${basis} ${t('Diese Kurve ist das Gegenstück zu „Bedingung erfüllt“.', 'This curve is the counterpart of “condition met”.')}` : basis));
@@ -282,15 +287,19 @@ const rulesOpen = new Map();
 // What tips the scales, and the rules in the person's own situations.
 function conditionCard(s) {
   const undecided = undecidedPairs(s.profile.answers);
-  if (!undecided.length) return null;
-  const rules = undecided.map(q => ({ q, rule: ruleOf(s.profile, q) })).filter(e => e.rule.length);
+  const statements = STATEMENTS.filter(q => ruleOf(s.profile, q).length);
+  if (!undecided.length && !statements.length) return null;
+  const rules = [...undecided, ...statements].map(q => ({ q, rule: ruleOf(s.profile, q) })).filter(e => e.rule.length);
   const { counts, offered, total } = reasonPattern(s.profile);
   const named = CONDITIONS.map((c, i) => ({ ...c, count: counts[i], offered: offered[i] })).filter(c => c.count).sort((a, b) => b.count - a.count || a.type - b.type);
   const open = openFollowUps(s.profile).length;
   const next = nextFollowUp(s.profile);
   return h('article', { class: `card stack condition-card series-${s.slot + 1}` },
     cardTitle(s, t('Worauf es bei dir ankommt', 'What it depends on for you')),
-    h('p', { style: 'margin:0' }, t(`Bei ${undecided.length} von ${PAIRS.length} Vergleichen hast du „kommt darauf an“ gewählt.`, `You chose “it depends” in ${undecided.length} of ${PAIRS.length} comparisons.`)),
+    undecided.length > 0 && h('p', { style: 'margin:0' }, t(`Bei ${undecided.length} von ${PAIRS.length} Vergleichen hast du „kommt darauf an“ gewählt.`, `You chose “it depends” in ${undecided.length} of ${PAIRS.length} comparisons.`)),
+    statements.length > 0 && h('p', { class: 'statement-count', style: 'margin:0' }, statements.length === 1
+      ? t('Bei einer Aussage hast du angegeben, wovon es abhängt.', 'For one statement you said what it depends on.')
+      : t(`Bei ${statements.length} Aussagen hast du angegeben, wovon es abhängt.`, `For ${statements.length} statements you said what it depends on.`)),
     total > 0 && h('div', {},
       h('h3', {}, t('Was den Ausschlag gibt', 'What tips the scales')),
       h('ul', { class: 'shares' }, ...named.map(c => h('li', {},
@@ -303,7 +312,7 @@ function conditionCard(s) {
     toneQuestions(s),
     rules.length > 0 && h('details', { open: rulesOpen.get(s.key) ?? rules.length <= 5, ontoggle: e => rulesOpen.set(s.key, e.target.open) },
       h('summary', {}, `${t('Deine Wenn-dann-Regeln', 'Your if-then rules')} (${rules.length})`),
-      h('ul', { class: 'rules' }, ...rules.map(({ q, rule }) => h('li', {}, h('strong', {}, q.situation),
+      h('ul', { class: 'rules' }, ...rules.map(({ q, rule }) => h('li', {}, h('strong', {}, q.situation ?? q.text),
         ...rule.map(r => h('p', {}, h('em', {}, `${r.when}: `), r.text)))))),
     open > 0 && h('p', { class: 'follow-up-link', style: 'margin:0' }, t(`${open === 1 ? 'Eine Nachfrage dazu ist' : `${open} Nachfragen dazu sind`} noch offen. `, `${open === 1 ? 'One follow-up is' : `${open} follow-ups are`} still open. `),
       s.stored && h('a', { href: `test.html?p=${encodeURIComponent(s.profile.id)}&b=${SHEETS.find(e => e.questions.includes(next)).key}` }, t('Beantworten', 'Answer'))));

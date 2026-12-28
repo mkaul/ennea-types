@@ -298,6 +298,24 @@ try {
   }
   step(problems.length === 0, `Keine Konsolenfehler${problems.length ? `: ${problems.join(' | ')}` : ''}`);
 
+  // A statement on the middle offers the follow-up, but only on request.
+  await open(base + 'test.html' + profileUrl + '&b=1');
+  await waitFor(`document.querySelectorAll('.question').length === 9`);
+  const box = `document.querySelector('.question .follow-up')`;
+  const openBefore = await evaluate(`document.getElementById('progress-counts').textContent`);
+  await evaluate(`document.querySelector('.question input[value="2"]').click()`);
+  step(await waitFor(`${box}.classList.contains('is-ask') && ${box}.querySelectorAll('button').length === 1`), 'Aussage auf der Mitte: nur das Angebot, nichts klappt auf');
+  step((await evaluate(`document.getElementById('progress-counts').textContent`)) === openBefore, 'Kein neuer offener Punkt');
+  await evaluate(`${box}.querySelector('[data-key="ask"]').click()`);
+  step(await waitFor(`[...${box}.querySelectorAll('button')].map(b => b.dataset.key).join() === 'rolle,anderes,done'`), 'Nachfrage bietet Rolle und eigene Worte');
+  await evaluate(`${box}.querySelector('[data-key="anderes"]').click()`);
+  await evaluate(`(() => { const e = ${box}.querySelector('input'); e.focus(); e.value = 'ich Zeit habe'; })()`);
+  await evaluate(`${box}.querySelector('[data-key="then-4"]').click()`);
+  step(await waitFor(`${box}.querySelector('.follow-up-rule')?.textContent.startsWith('Wenn ich Zeit habe: trifft eher zu')`), 'Regel zur Aussage');
+  await sleep(400);
+  await open(base + 'auswertung.html' + profileUrl);
+  step(await waitFor(`document.querySelector('.statement-count')?.textContent.startsWith('Bei einer Aussage') && document.querySelectorAll('.rules li').length === 4`), 'Auswertung führt die Aussage bei den Regeln');
+
   // Narrow phone: nothing may stick out sideways.
   await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: true }, sessionId);
   for (const page of ['index.html', `test.html${profileUrl}&b=1`, `test.html${profileUrl}&b=8`, `test.html${profileUrl}&b=selbst`, `auswertung.html${profileUrl}`, 'info.html', 'settings.html']) {
@@ -307,6 +325,12 @@ try {
     step(width === 320, `320 px breit ohne Überlauf: ${page.replace(profileUrl, '')}${width === 320 ? '' : ` (${width})`}`);
     if (page.endsWith('b=8')) step(await evaluate(`document.querySelectorAll('.scale-pair span').length === 45 && [...document.querySelectorAll('.scale-pair span')].every(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)`), '320 px breit: Knöpfe der Vergleiche fassen ihren Text');
   }
+  await open(base + 'test.html' + profileUrl + '&b=1');
+  await waitFor(`document.querySelectorAll('.question').length === 9`);
+  await evaluate(`document.querySelectorAll('.question')[1].querySelector('input[value="2"]').click()`);
+  await evaluate(`document.querySelectorAll('.question')[1].querySelector('[data-key="ask"]').click()`);
+  await evaluate(`document.querySelectorAll('.question')[1].querySelector('[data-key="rolle"]').click()`);
+  step(await waitFor(`document.querySelectorAll('.question')[1].querySelectorAll('.role-row').length === 2 && document.documentElement.scrollWidth === 320`), '320 px breit ohne Überlauf: Rollen bei einer Aussage');
   await evaluate(`localStorage.setItem('ennea-typen:lang', '"en"')`);
   for (const page of ['index.html', `test.html${profileUrl}&b=1`, `test.html${profileUrl}&b=8`, `test.html${profileUrl}&b=selbst`, `auswertung.html${profileUrl}`, 'info.html', 'settings.html']) {
     await open(base + page);

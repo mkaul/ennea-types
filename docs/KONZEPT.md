@@ -78,6 +78,18 @@ Das ist eine sorgfältige Einschätzung, keine Rechtsberatung. DPMA- und EUIPO-R
 - **Grenzen:** Vier Bedingungen decken nicht alles ab, und auf Kraft und Zeit achtet fast jeder einmal. Ob die Zuordnung
   zu den Typen trägt, müsste eine Untersuchung zeigen. Erst dann dürfte sie in den Gesamtwert einfließen.
 
+#### Aussagen auf „teils, teils“
+
+Die Mitte einer Aussage kann „in mittlerem Maß“, „je nach Lage“ oder „weiß nicht“ heißen. Nur im zweiten Fall hilft eine
+Nachfrage. Deshalb bleibt die Beschriftung, und unter der Skala steht freiwillig „Hängt es von etwas ab?“.
+
+- Nichts klappt von selbst auf, und nichts zählt als offen. Sonst würde die Mitte gemieden, um der Nachfrage zu entgehen.
+- Zur Wahl stehen nur Rollen und eigene Worte, für alle 54 Aussagen gleich. Fertige Bedingungen passten bei vielen Sätzen
+  nicht, und nur bei situationsabhängigen Sätzen nachzufragen würde Typen ungleich behandeln.
+- Der Gesamtwert ändert sich nicht. In den Kurven zählt die Antwort als „eher zu“ (75) oder „eher nicht“ (25): Gefragt
+  wird nur eine Tendenz, und eine Aussage wiegt für ihren Typ schwerer als ein Vergleich.
+- In „Was den Ausschlag gibt“ gehen Aussagen nicht ein.
+
 ### Stufe 3: Selbstabgleich
 
 - Die App zeigt die Beschreibungen der naheliegenden Typen in zufälliger Reihenfolge und ohne Punktzahl.

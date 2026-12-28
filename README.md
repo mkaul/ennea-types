@@ -43,7 +43,7 @@ Nach dem ersten Öffnen läuft die App ohne Netz. Die Daten hängen an der Adres
   annehmbare Reaktionen.
 - **Fixierungen und Blockaden:** Zu jedem Typ steht, woran er festhält und was dadurch zu kurz kommt.
 - **Kommt darauf an:** Die App fragt sofort nach, wovon es abhängt, und macht daraus Wenn-dann-Regeln und eigene Kurven im
-  Radar, auch je Rolle.
+  Radar, auch je Rolle. Bei Aussagen auf „teils, teils“ geht das freiwillig.
 - **Sichtbare Unsicherheit:** Liegen mehrere Typen gleichauf, nennt die App alle.
 - **Eigene Entscheidung:** Im Selbstabgleich wählst du ohne Nummern und Punktzahlen die passende Beschreibung.
 - **Keine Daten nach außen:** Antworten bleiben im Browser. Speichern und Vergleichen geht über Dateien.

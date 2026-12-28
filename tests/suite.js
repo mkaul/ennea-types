@@ -101,6 +101,29 @@ const contentTexts = () => [
 
 export const tests = [
   {
+    name: 'Aussagen auf der Mitte: freiwillige Bedingung zählt als Tendenz, nie als offen',
+    run() {
+      const [a, b] = STATEMENTS;
+      const p = {
+        answers: { [a.id]: 2, [b.id]: 2 },
+        roles: { r: 'Beruf' },
+        conditions: { [a.id]: { reason: 'anderes', text: 'ich Zeit habe', then: 4, tone: 'good' }, [b.id]: { reason: 'rolle' } },
+        roleAnswers: { [`r:${b.id}`]: 0 },
+      };
+      assert.equal(openFollowUps(p).length, 0);
+      assert.equal(openFollowUps({ answers: { [a.id]: 2 } }).length, 0, 'ohne Bedingung nichts offen');
+      assert.deepEqual(ruleOf(p, a), [{ when: 'Wenn ich Zeit habe', text: 'trifft eher zu' }, { when: 'Sonst', text: 'trifft eher nicht zu' }]);
+      assert.deepEqual(viewsOf(p).map(v => [v.name, v.count, v.statements]), [['Bedingung erfüllt', 1, 1], ['Bedingung nicht erfüllt', 1, 1], ['Beruf', 1, 1]]);
+      const [met, unmet, role] = viewsOf(p);
+      assert.deepEqual([met.answers[a.id], unmet.answers[a.id], role.answers[b.id]], [3, 1, 1]);
+      assert.deepEqual(ownConditions(p).map(e => e.pairIds), [[a.id]]);
+      assert.deepEqual(score(p.answers), score({ [a.id]: 2, [b.id]: 2 }), 'Gesamtwert unverändert');
+      assert.equal(reasonPattern(p).total, 0);
+      assert.equal(conditionOf({ answers: { [a.id]: 2 }, conditions: { [a.id]: { reason: 'kraft', then: 4 } } }, a.id), null, 'fertige Bedingungen gibt es nur bei Vergleichen');
+      assert.equal(viewsOf({ ...p, answers: { [a.id]: 3, [b.id]: 1 } }).length, 0, 'gilt nur, solange die Mitte gewählt ist');
+    },
+  },
+  {
     name: 'Zweisprachig: jeder Testinhalt steht auf Deutsch und Englisch da',
     run() {
       const de = inLanguage('de', contentTexts);

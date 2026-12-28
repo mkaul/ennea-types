@@ -76,7 +76,8 @@ function statementView(q) {
   return h('fieldset', { class: 'card question', id: q.id, tabindex: '-1' },
     h('legend', {}, h('span', { class: 'question-nr' }, `${q.nr}.`), h('span', {}, q.text)),
     h('div', { class: 'scale' }, ...agreeLabels().map((label, value) => radio(q, value, label, ['––', '–', '○', '+', '++'][value]))),
-    h('div', { class: 'scale-ends', 'aria-hidden': 'true' }, h('span', {}, agreeLabels()[0]), h('span', {}, agreeLabels().at(-1))));
+    h('div', { class: 'scale-ends', 'aria-hidden': 'true' }, h('span', {}, agreeLabels()[0]), h('span', {}, agreeLabels().at(-1))),
+    h('div', { class: 'follow-up', hidden: true }));
 }
 
 function pairView(q) {
@@ -93,6 +94,7 @@ function pairView(q) {
 // ── Follow-up to "it depends" ───────────────────────────────────────────────
 // Two taps: what decides, and which side applies then. Afterwards it folds
 // into one sentence. Roles: one side per role, so nothing is asked again.
+// Statements answered with the middle offer the same on request only.
 
 const pressable = (label, key, pressed, onclick, extra = {}) => h('button', {
   type: 'button', class: 'btn btn-option', 'data-key': key, 'aria-pressed': String(pressed), onclick, ...extra,
@@ -101,11 +103,26 @@ const pressable = (label, key, pressed, onclick, extra = {}) => h('button', {
 function followUpView(q) {
   const c = conditionOf(profile, q.id);
   const resolved = isResolved(profile, q.id);
+  const statement = !q.situation;
+  if (statement && !resolved && !editing.has(q.id)) {
+    return [h('button', { type: 'button', class: 'btn btn-option', 'data-key': 'ask', onclick: () => { editing.add(q.id); update(); } }, t('Hängt es von etwas ab?', 'Does it depend on something?'))];
+  }
   if (resolved && !editing.has(q.id)) {
     const rule = ruleOf(profile, q);
     return [h('div', { class: 'follow-up-rule' },
       h('div', {}, ...(rule.length ? rule.map(r => h('p', {}, h('strong', {}, `${r.when}: `), r.text)) : [h('p', {}, t('Keine der beiden Seiten passt.', 'Neither side fits.'))])),
       h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'edit', 'aria-label': t('Bedingung ändern', 'Change condition'), onclick: () => { editing.add(q.id); update(); } }, t('Ändern', 'Change')))];
+  }
+  const close = label => h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'done', onclick: () => { editing.delete(q.id); update(); } }, label));
+  if (statement) {
+    const reasons = OTHER_REASONS.filter(r => r.id !== 'keine');
+    return [
+      h('p', { class: 'follow-up-title' }, t('Wovon hängt es ab?', 'What does it depend on?')),
+      h('div', { class: 'row', role: 'group', 'aria-label': t('Wovon hängt es ab?', 'What does it depend on?') },
+        ...reasons.map(r => pressable(r.label, r.id, c?.reason === r.id, () => chooseReason(q, r.id)))),
+      c?.reason === 'rolle' ? rolesView(q) : c ? directionView(q, c) : null,
+      close(resolved ? t('Fertig', 'Done') : t('Schließen', 'Close')),
+    ];
   }
   // Mixed, but always the same for this profile: no type gains from standing first.
   const offered = shuffled(conditionsFor(q), `${id}${q.id}`);
@@ -115,7 +132,7 @@ function followUpView(q) {
     h('div', { class: 'reasons', role: 'group', 'aria-label': t('Es kommt darauf an, ob …', 'It depends on whether …') }, ...offered.map(r => button(`… ${r.text}`, r))),
     h('div', { class: 'row', role: 'group', 'aria-label': t('Oder', 'Or') }, h('span', { class: 'muted small' }, t('Oder:', 'Or:')), ...OTHER_REASONS.map(r => button(r.label, r))),
     c?.reason === 'rolle' ? rolesView(q) : c && c.reason !== 'keine' ? directionView(q, c) : null,
-    resolved && h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-small', 'data-key': 'done', onclick: () => { editing.delete(q.id); update(); } }, t('Fertig', 'Done'))),
+    resolved && close(t('Fertig', 'Done')),
   ];
 }
 
@@ -137,26 +154,36 @@ function directionView(q, c) {
   };
   return h('div', { class: 'stack' },
     own && h('label', { class: 'field' }, h('span', {}, t('Es kommt darauf an, ob …', 'It depends on whether …')), own),
-    h('p', { style: 'margin:0' }, h('strong', {}, own ? t('Trifft das zu', 'If that is so') : whenText(c, q)), t(', dann eher … (sonst gilt die andere Seite)', ', then rather … (otherwise the other side applies)')),
-    sides(c.then, choose, 'then'));
+    h('p', { style: 'margin:0' }, h('strong', {}, own ? t('Trifft das zu', 'If that is so') : whenText(c, q)), q.situation
+      ? t(', dann eher … (sonst gilt die andere Seite)', ', then rather … (otherwise the other side applies)')
+      : t(', dann … (sonst das Gegenteil)', ', then … (otherwise the opposite)')),
+    sides(q, c.then, choose, 'then'));
 }
 
-const sides = (value, choose, key, name = '') => h('div', { class: 'sides', role: 'group', 'aria-label': name || t('Welche Seite gilt dann?', 'Which side applies then?') },
-  pressable(t('← links', '← left'), `${key}-0`, value !== null && value < UNDECIDED, () => choose(0)),
-  pressable(t('rechts →', 'right →'), `${key}-4`, value !== null && value > UNDECIDED, () => choose(4)));
+// 0 is the left side of a pair or "rather not" for a statement, 4 the other.
+function sides(q, value, choose, key, name = '') {
+  const [low, high] = q.situation
+    ? [t('← links', '← left'), t('rechts →', 'right →')]
+    : [t('eher nicht zu', 'rather not true'), t('eher zu', 'rather true')];
+  return h('div', { class: 'sides', role: 'group', 'aria-label': name || t('Welche Seite gilt dann?', 'Which side applies then?') },
+    pressable(low, `${key}-0`, value !== null && value < UNDECIDED, () => choose(0)),
+    pressable(high, `${key}-4`, value !== null && value > UNDECIDED, () => choose(4)));
+}
 
 function rolesView(q) {
   const roles = rolesOf(profile);
   const input = h('input', { type: 'text', maxlength: '40', placeholder: t('Andere Rolle, z.B. Teamleitung', 'Another role, e.g. team lead'), autocomplete: 'off', 'aria-label': t('Andere Rolle', 'Another role'), 'data-key': 'role-name' });
   const add = async name => { if (await addRole(name)) input.value = ''; };
   return h('div', { class: 'stack' },
-    h('p', { style: 'margin:0' }, roles.length ? t('In welcher Rolle eher links, in welcher eher rechts?', 'In which role rather left, in which rather right?')
+    h('p', { style: 'margin:0' }, roles.length ? (q.situation
+      ? t('In welcher Rolle eher links, in welcher eher rechts?', 'In which role rather left, in which rather right?')
+      : t('In welcher Rolle trifft es eher zu, in welcher eher nicht?', 'In which role is it rather true, in which rather not?'))
       : t('Um welche Rollen geht es? Du brauchst sie nur einmal anzulegen.', 'Which roles are meant? You only need to create them once.')),
     ...roles.map(r => {
       const value = roleAnswer(profile, r.id, q.id);
       // A second tap takes the choice back.
       return h('div', { class: 'role-row' }, h('span', {}, r.name),
-        sides(value, v => writeRoleAnswer(q, r.id, value !== null && Math.sign(value - UNDECIDED) === Math.sign(v - UNDECIDED) ? UNDECIDED : v), r.id, r.name));
+        sides(q, value, v => writeRoleAnswer(q, r.id, value !== null && Math.sign(value - UNDECIDED) === Math.sign(v - UNDECIDED) ? UNDECIDED : v), r.id, r.name));
     }),
     // A role created in the other language must not be offered again.
     roles.length < MAX_ROLES && h('div', { class: 'row' }, ...ROLE_IDEAS.filter(idea => !roles.some(r => idea.some(name => sameName(r.name, name))))
@@ -251,6 +278,7 @@ function updateFollowUp(q, box) {
   box.dataset.state = state;
   box.hidden = !open;
   box.classList.toggle('is-resolved', open && isResolved(profile, q.id) && !editing.has(q.id));
+  box.classList.toggle('is-ask', open && !q.situation && !isResolved(profile, q.id) && !editing.has(q.id));
   box.replaceChildren(...(open ? followUpView(q) : []).filter(Boolean));
   if (focused) (box.querySelector(`[data-key="${CSS.escape(focused)}"]`) ?? box.querySelector('[data-key]'))?.focus({ preventScroll: true });
 }
@@ -297,8 +325,8 @@ function update() {
     if (q.situation) {
       el.querySelector('[data-side="left"]').classList.toggle('is-preferred', value !== null && value < 2);
       el.querySelector('[data-side="right"]').classList.toggle('is-preferred', value !== null && value > 2);
-      updateFollowUp(q, el.querySelector('.follow-up'));
     }
+    updateFollowUp(q, el.querySelector('.follow-up'));
   }
 
   const p = progress(profile.answers);

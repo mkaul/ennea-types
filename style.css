@@ -370,6 +370,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 /* Follow-up to "it depends", inside the card of the pair. */
 .follow-up { display: grid; gap: 0.6rem; margin-top: 0.7rem; padding: 0.7rem; border-radius: var(--radius-sm); border-left: 4px solid var(--accent); background: var(--surface-2); scroll-margin-bottom: 1rem; }
 .follow-up p { margin: 0; }
+/* A statement only offers the follow-up: one button, no box around it. */
+.follow-up.is-ask { padding: 0; border: 0; background: none; justify-items: center; }
 .follow-up-title { font-weight: 650; }
 .follow-up-rule { display: flex; gap: 0.6rem; align-items: flex-start; justify-content: space-between; font-size: 0.95rem; }
 .follow-up-rule p + p { margin-top: 0.3rem; }
