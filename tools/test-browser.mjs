@@ -192,6 +192,13 @@ try {
   await open(base + 'auswertung.html' + profileUrl);
   step(await waitFor(`document.querySelector('.verdict-card')?.dataset.level === 'clear' && document.querySelector('.verdict').textContent.includes('Typ 5')`), 'Ergebnis: klar Typ 5');
   step(await evaluate(`document.querySelector('.verdict-choice').textContent.includes('passt zu den Antworten')`), 'Selbstabgleich steht neben dem Ergebnis');
+  step(await evaluate(`document.querySelectorAll('.pattern').length === 1 && document.querySelector('.pattern[data-type="5"]').querySelectorAll('.signs li').length === 3 && !!document.querySelector('.pattern .step') && !document.querySelector('.self-check-link')`), 'Gewählter Typ mit Anzeichen, Richtung und Versuch');
+  const choose = value => evaluate(`import('./lib/db.js').then(async m => { const [p] = await m.db.getAll('profiles'); await m.db.put('profiles', { ...p, choice: ${value} }); })`);
+  await choose(9);
+  await open(base + 'auswertung.html' + profileUrl);
+  step(await waitFor(`document.querySelector('div.pattern')?.dataset.type === '9' && !!document.querySelector('div.pattern .step')`), 'Andere Wahl als der Test: der gewählte Typ wird erklärt');
+  step(await evaluate(`(() => { const d = document.querySelector('details.pattern[data-type="5"]'); return d && !d.open && !d.querySelector('.step'); })()`), 'Typ nach den Antworten steht zugeklappt und ohne Versuch darunter');
+  await choose(5);
   await evaluate(`(async () => {
     const { createProfile } = await import('./lib/profiles.js');
     const { QUESTIONS } = await import('./lib/items.js');
@@ -264,7 +271,7 @@ try {
   step(await evaluate(`document.querySelectorAll('.view-card').length === 4 && [...document.querySelectorAll('.view-card .verdict')].every(e => e.textContent.includes('zu wenige'))`), 'Kein führender Typ aus ein oder zwei Vergleichen');
   step(await evaluate(`document.querySelectorAll('.rules li').length === 3 && document.querySelector('.rules').textContent.includes('Wenn ich ausgeschlafen bin: ')`), 'Wenn-dann-Regeln im Wortlaut');
   step(await evaluate(`document.querySelector('.reason-pattern').textContent.includes('zu wenig') && document.querySelector('.follow-up-link a').href.endsWith('b=8')`), 'Kein Muster aus einer einzigen Antwort, Link zur offenen Nachfrage');
-  step(await evaluate(`document.querySelector('.fixations').textContent.includes('Blockade')`), 'Fixierung und Blockade stehen beim Ergebnis');
+  step(await evaluate(`document.querySelector('.verdict-card .pattern').textContent.includes('Blockade') && !document.querySelector('.pattern .step') && document.querySelector('.self-check-link a').href.endsWith('b=selbst')`), 'Ohne Wahl: Fixierung und Blockade, kein Versuch, Link zum Selbstabgleich');
   const tone = t => `[...document.querySelectorAll('.tone-options button')].find(b => b.dataset.key.endsWith('-${t}'))`;
   const metCount = `[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('Bedingung erfüllt'))?.textContent`;
   step(await evaluate(`document.querySelectorAll('.tone-row').length === 1 && ${metCount}.includes('1 Vergleich')`), 'Eigene Bedingung wird zum Einordnen angeboten und zählt noch nicht');

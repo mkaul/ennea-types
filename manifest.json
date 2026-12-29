@@ -3,7 +3,7 @@
   "name": "Ennea-Typen",
   "short_name": "Ennea-Typen",
   "description": "Freier Enneagramm-Selbsttest zu Fixierungen und Blockaden, allgemein und je nach Bedingung, mit Angabe der Unsicherheit. Läuft offline, alle Antworten bleiben auf dem Gerät.",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "lang": "de",
   "start_url": "./index.html",
   "scope": "./",

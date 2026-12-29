@@ -415,6 +415,18 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 
 /* Curves for conditions and roles stand indented below their profile. */
 .pick-view { margin-left: 1.5rem; }
+.patterns { display: grid; gap: 0.6rem; }
+.patterns h3, .patterns p { margin: 0; }
+.pattern p { max-width: 68ch; hyphens: auto; }
+.pattern p + p { margin-top: 0.3rem; }
+.pattern h4 { margin: 0.8rem 0 0.2rem; font-size: 0.9rem; line-height: 1.25; color: var(--muted); }
+.pattern > h4:first-child, .pattern > summary + h4 { margin-top: 0; }
+.signs { margin: 0; padding-left: 1.2rem; max-width: 68ch; }
+.signs li + li { margin-top: 0.2rem; }
+.type .signs { margin-bottom: 1rem; }
+.type .signs-label { margin-bottom: 0.2rem; }
+.step { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-left: 4px solid var(--accent); }
+.step h4 { margin-top: 0; }
 .fixations { display: grid; gap: 0.6rem; }
 .fixations p { margin: 0; }
 .fixations p + p { margin-top: 0.3rem; }

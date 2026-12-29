@@ -99,10 +99,24 @@ Nachfrage. Deshalb bleibt die Beschriftung, und unter der Skala steht freiwillig
 
 - Jede Typbeschreibung nennt eine Fixierung (befürchteter Mangel und die Gewohnheit, die ihn ausgleichen soll) und eine
   Blockade (was dadurch ausbleibt). Aufbau und Tonfall sind bei allen neun gleich, damit keine besser wirkt.
-- Sie stehen im Selbstabgleich, in den Typbeschreibungen und beim Ergebnis, wenn höchstens drei Typen vorn liegen.
+- Sie stehen im Selbstabgleich, in den Typbeschreibungen und beim Ergebnis (siehe unten).
 - Die Begriffe gehören zur Enneagramm-Lehre, die Texte sind eigene. Ein Vortragsmitschnitt gab den Anstoß, Formulierungen
   daraus wurden nicht übernommen.
 - Die App nennt das ausdrücklich eine Deutung.
+
+### Erkennen und ausprobieren
+
+Herleitung, Belege und verworfene Ideen: [KONZEPT-ENTWICKLUNG.md](KONZEPT-ENTWICKLUNG.md).
+
+- **Anzeichen** (`signs`): ein Gedanke, ein Verhalten und eine Wirkung auf andere, jeweils so, dass man es bemerken kann.
+- **Richtung** (`direction`): was hinzukommt, wenn die Blockade nachlässt. Abgeleitet aus dem Text der Blockade, nicht aus den
+  Linien der Figur. Was die Person gut kann, bleibt ausdrücklich erhalten.
+- **Versuch** (`step`): ein Wenn-dann-Satz in der Ich-Form, am selben Tag machbar, harmlos, nicht auf andere angewiesen.
+- Aufbau und Satzform sind bei allen neun Typen gleich, ein Test prüft das in beiden Sprachen.
+- **Welcher Typ erklärt wird:** der im Selbstabgleich gewählte, auch wenn die Antworten etwas anderes nahelegen. Vorn liegende
+  Typen stehen dann zugeklappt darunter. Ohne Wahl erscheinen die vorn liegenden Typen, wenn es höchstens drei sind.
+- Den Versuch gibt es beim Ergebnis nur zum gewählten Typ, denn drei auf einmal wären eine Liste und kein Versuch.
+- Keine aufbauenden Zusprüche und kein Versprechen, dass etwas wirkt.
 
 ## 4. Auswertung
 
@@ -163,6 +177,10 @@ Mit denselben künstlichen Personen schneidet die frühere vierstufige Fassung o
 
 - Hook, J. N. u. a. (2021): The Enneagram: A systematic review of the literature and directions for future research.
   J. Clin. Psychol. 77(4). https://pubmed.ncbi.nlm.nih.gov/33332604/
+- Hudson, N. W. u. a. (2019): You have to follow through. J. Pers. Soc. Psychol. 117(4), 839–857.
+  https://pubmed.ncbi.nlm.nih.gov/30359069/ (nur Zusammenfassung gelesen)
+- Wang, G. u. a. (2021): A meta-analysis of the effects of mental contrasting with implementation intentions on goal
+  attainment. Front. Psychol. 12, 565202. https://pubmed.ncbi.nlm.nih.gov/34054628/ (nur Zusammenfassung gelesen)
 - Kreuter, F. u. a. (2011): The effects of asking filter questions in interleafed versus grouped format. Sociol. Methods
   Res. 40(1), 88–104. https://ideas.repec.org/a/sae/somere/v40y2011i1p88-104.html (nur Zusammenfassung gelesen)
 - Mischel, W., Shoda, Y. (1995): A cognitive-affective system theory of personality. Psychol. Rev. 102(2), 246–268.

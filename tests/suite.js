@@ -7,7 +7,7 @@ import { collectBackup, backupToZip, backupToJson, readBackupFile, planImport, a
 import { BACKUP_FORMAT, STORES } from '../lib/config.js';
 import { STATEMENTS, PAIRS, SHEETS, QUESTIONS } from '../lib/items.js';
 import { TYPES } from '../lib/types.js';
-import { TYPE_NUMBERS, score, certainty, candidates, answerHints, progress, nextOpen, cleanAnswers, cleanChoice } from '../lib/scoring.js';
+import { TYPE_NUMBERS, score, certainty, candidates, explainedTypes, answerHints, progress, nextOpen, cleanAnswers, cleanChoice } from '../lib/scoring.js';
 import {
   CONDITIONS, rolesOf, roleKey, undecidedPairs, conditionOf, isResolved, ownConditions, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf, viewsOf, shifts, reasonPattern,
 } from '../lib/conditions.js';
@@ -343,12 +343,43 @@ export const tests = [
   { name: 'Typtexte: vollständig, Texte im Selbstabgleich verraten weder Nummer noch Namen', async run() {
     assert.equal(TYPES.length, 9);
     for (const [i, t] of TYPES.entries()) {
-      for (const field of ['name', 'motive', 'strengths', 'pressure', 'question', 'contrast', 'fixation', 'block']) assert.ok(t[field], `Typ ${i + 1}: ${field}`);
+      for (const field of ['name', 'motive', 'strengths', 'pressure', 'question', 'contrast', 'fixation', 'block', 'direction', 'step']) assert.ok(t[field], `Typ ${i + 1}: ${field}`);
       assert.equal(t.portrait.length, 2);
       assert.ok(/^Du glaubst insgeheim, .+\. Also .+\.$/.test(t.fixation), `Typ ${i + 1}: Aufbau der Fixierung`);
       const portrait = [...t.portrait, t.fixation, t.block].join(' ');
       assert.ok(!/\bTyp\b|\d/.test(portrait), `Typ ${i + 1}: Nummer im Porträt`);
       assert.ok(!portrait.toLowerCase().includes(t.name.toLowerCase()), `Typ ${i + 1}: Name im Porträt`);
+    }
+  } },
+
+  { name: 'Typtexte: Anzeichen, Richtung und Versuch sind bei allen Typen gleich gebaut', async run() {
+    const forms = {
+      de: { direction: /^Vo[mn] .+ zu[mr] [^.]+\. [^.]+ bleibt dir\. Dazu kommt[^.]+\.$/, step: /^Wenn (ich|mich|mir) [^.]+, dann [^.]+\.$/ },
+      en: { direction: /^From .+ to [^.]+\. You keep your [^.]+\. Added to it is [^.]+\.$/, step: /^If [^.]+, then I [^.]+\.$/ },
+    };
+    for (const [lang, form] of Object.entries(forms)) {
+      inLanguage(lang, () => {
+        for (const [i, type] of TYPES.entries()) {
+          assert.equal(type.signs.length, 3, `${lang}, Typ ${i + 1}: Anzeichen`);
+          assert.ok(/^[„“]/.test(type.signs[0]), `${lang}, Typ ${i + 1}: Der Gedanke steht wörtlich da`);
+          for (const [field, pattern] of Object.entries(form)) assert.ok(pattern.test(type[field]), `${lang}, Typ ${i + 1}: Aufbau von ${field}`);
+        }
+        assert.equal(new Set(TYPES.flatMap(type => [...type.signs, type.direction, type.step])).size, 45, `${lang}: kein Satz doppelt`);
+      });
+    }
+  } },
+
+  { name: 'Ergebnis: Die eigene Wahl bestimmt, welcher Typ erklärt wird', async run() {
+    const clear = { level: 'clear', leading: [5] };
+    const close = { level: 'close', leading: [5, 4] };
+    const open = { level: 'open', leading: [1, 2, 3, 4] };
+    assert.deepEqual(explainedTypes(clear, 5), { chosen: 5, others: [] });
+    assert.deepEqual(explainedTypes(close, 4), { chosen: 4, others: [5] });
+    assert.deepEqual(explainedTypes(clear, 9), { chosen: 9, others: [5] }, 'andere Wahl als der Test:');
+    assert.deepEqual(explainedTypes(open, 9), { chosen: 9, others: [] }, 'kein Typ vorn, aber gewählt:');
+    for (const choice of [null, undefined, 0, 12]) {
+      assert.deepEqual(explainedTypes(close, choice), { chosen: null, others: [5, 4] }, `Wahl ${choice}:`);
+      assert.deepEqual(explainedTypes(open, choice), { chosen: null, others: [] }, `Wahl ${choice}, kein Typ vorn:`);
     }
   } },
 

@@ -10,7 +10,7 @@ import { pickFiles } from './lib/files.js';
 import { readProfiles, sortByUpdate, setTone } from './lib/profiles.js';
 import { TYPES } from './lib/types.js';
 import { t, onLangChange } from './lib/i18n.js';
-import { NONE, score, progress, certainty, answerHints, cleanChoice } from './lib/scoring.js';
+import { NONE, score, progress, certainty, answerHints, cleanChoice, explainedTypes } from './lib/scoring.js';
 import { CONDITIONS, viewsOf, shifts, ruleOf, undecidedPairs, openFollowUps, nextFollowUp, reasonPattern, ownConditions } from './lib/conditions.js';
 import { PAIRS, STATEMENTS, SHEETS } from './lib/items.js';
 import { renderRadar, legendKey, signed, SERIES_STYLES } from './lib/radar.js';
@@ -67,6 +67,10 @@ function select(key) {
 // selection changes.
 const typeValues = TYPES.map(() => h('span', { class: 'type-values' }));
 
+const signList = type => h('ul', { class: 'signs' },
+  ...[t('Gedanke', 'Thought'), t('Verhalten', 'Behaviour'), t('Bei anderen', 'In others')]
+    .map((label, i) => h('li', {}, h('strong', {}, `${label}: `), type.signs[i])));
+
 function buildTypes() {
   const open = new Set([...$('types').querySelectorAll('details[open]')].map(e => e.id));
   const line = (label, text) => h('p', {}, h('strong', {}, label), text);
@@ -75,10 +79,14 @@ function buildTypes() {
       h('summary', {}, h('span', { class: 'type-title' }, typeName(i + 1)), typeValues[i]),
       line(t('Antrieb: ', 'Drive: '), `${type.motive}.`),
       ...type.portrait.map(p => h('p', {}, p)),
+      line(t('Stärken: ', 'Strengths: '), type.strengths),
       line(t('Fixierung: ', 'Fixation: '), type.fixation),
       line(t('Blockade: ', 'Blockage: '), type.block),
-      line(t('Stärken: ', 'Strengths: '), type.strengths),
+      h('p', { class: 'signs-label' }, h('strong', {}, t('Woran du es merkst:', 'How you notice it:'))),
+      signList(type),
       line(t('Unter Druck: ', 'Under pressure: '), type.pressure),
+      line(t('Wohin es gehen kann: ', 'Where it can lead: '), type.direction),
+      line(t('Ein kleiner Versuch: ', 'A small experiment: '), type.step),
       line(t('Leicht zu verwechseln: ', 'Easily confused: '), type.contrast),
       line(t('Frage zum Mitnehmen: ', 'A question to take with you: '), type.question))));
 }
@@ -195,7 +203,52 @@ function choiceText(profile, { leading }) {
       : t('. Die Antworten legen etwas anderes nahe; lies am besten beide Beschreibungen.', '. The answers suggest something else; best read both descriptions.')];
 }
 
-// The motive behind the leading types; nothing where no type stands out.
+// Opened or closed patterns stay that way when the page is rebuilt.
+const patternsOpen = new Map();
+
+// From noticing a pattern to trying something else. The experiment is only
+// offered for the type somebody chose: three at once would be a list, not a try.
+function patterns({ key, stored: isStored, profile, progress: { open } }, result) {
+  const { chosen, others } = explainedTypes(result, profile.choice);
+  const selfCheck = isStored && !open && cleanChoice(profile.choice) === null
+    && h('p', { class: 'self-check-link', style: 'margin:0' }, t('Welche Beschreibung passt am besten? Wähle im ', 'Which description fits best? Choose in the '),
+      h('a', { href: `test.html?p=${encodeURIComponent(profile.id)}&b=selbst` }, t('Selbstabgleich', 'self-check')),
+      t(', dann steht hier auch ein kleiner Versuch.', ', then a small experiment will appear here too.'));
+  if (!chosen && !others.length) return selfCheck || null;
+
+  const content = n => {
+    const type = TYPES[n - 1];
+    return [
+      h('h4', {}, t('Woran du es merkst', 'How you notice it')),
+      signList(type),
+      h('h4', {}, t('Was dahintersteckt', 'What is behind it')),
+      h('p', {}, h('strong', {}, t('Fixierung: ', 'Fixation: ')), type.fixation),
+      h('p', {}, h('strong', {}, t('Blockade: ', 'Blockage: ')), type.block),
+      h('h4', {}, t('Was du daran hast', 'What it gives you')),
+      h('p', {}, type.strengths),
+      h('h4', {}, t('Wohin es gehen kann', 'Where it can lead')),
+      h('p', {}, type.direction),
+      n === chosen && h('div', { class: 'step' },
+        h('h4', {}, t('Ein kleiner Versuch', 'A small experiment')),
+        h('p', {}, type.step)),
+    ];
+  };
+  const folded = n => {
+    const id = `${key}|${chosen}|${n}`;
+    return h('details', { class: 'pattern', 'data-type': String(n), open: patternsOpen.get(id) ?? !chosen, ontoggle: e => patternsOpen.set(id, e.target.open) },
+      h('summary', {}, chosen ? `${t('Nach den Antworten vorn', 'Ahead by the answers')}: ${typeName(n)}` : typeName(n)), ...content(n));
+  };
+  const single = chosen ?? (others.length === 1 ? others[0] : null);
+  return h('div', { class: 'patterns' },
+    h('h3', {}, t('Erkennen und ausprobieren', 'Notice and try out'), single ? `: ${typeName(single)}` : ''),
+    single && h('div', { class: 'pattern', 'data-type': String(single) }, ...content(single)),
+    ...others.filter(n => n !== single).map(folded),
+    h('p', { class: 'ask' }, h('strong', {}, t('Frag jemanden, der dich gut kennt: ', 'Ask somebody who knows you well: ')), t('„Woran merkst du, dass ich gerade in diesem Muster bin?“', '“How can you tell that I am in this pattern right now?”')),
+    selfCheck,
+    h('p', { class: 'muted small', style: 'margin:0' }, t('Das ist eine Deutung, kein Befund. Prüf selbst, was davon du an dir kennst.', 'This is an interpretation, not a finding. Check for yourself which of it you recognise.')));
+}
+
+// Short form for conditions and roles; nothing where no type stands out.
 function fixations({ level, leading }) {
   if (level !== 'clear' && level !== 'close') return null;
   return h('div', {},
@@ -327,7 +380,7 @@ function verdictCard(s) {
     cardTitle(s),
     h('p', { class: 'verdict' }, ...[verdictText(result)].flat()),
     choice && h('p', { class: 'verdict-choice', style: 'margin:0' }, ...[choice].flat()),
-    fixations(result),
+    patterns(s, result),
     result.level !== 'none' && h('div', {},
       h('h3', {}, t('Liegt vorn in … % der Neuberechnungen', 'Comes first in … % of recalculations')),
       h('ul', { class: 'shares' }, ...order.map(({ type, share }) => h('li', {},
