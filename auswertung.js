@@ -3,11 +3,12 @@
 // profile (stored or opened from a file) or one of its views: conditions met,
 // not met, or one role (viewsOf() in lib/conditions.js).
 import { db } from './lib/db.js';
-import { h, toast, formatDateTime } from './lib/ui.js';
+import { h, toast, confirmDialog, formatDate, formatDateTime } from './lib/ui.js';
 import { mountHeaderMenu } from './lib/header-menu.js';
 import { registerServiceWorker } from './lib/update.js';
 import { pickFiles } from './lib/files.js';
-import { readProfiles, sortByUpdate, setTone } from './lib/profiles.js';
+import { readProfiles, sortByUpdate, setTone, addPlan, setPlanText, reviewPlan, removePlan } from './lib/profiles.js';
+import { openPlans, donePlans, reviewDue, MAX_PLAN, MAX_NOTE } from './lib/plans.js';
 import { TYPES } from './lib/types.js';
 import { t, onLangChange } from './lib/i18n.js';
 import { NONE, score, progress, certainty, answerHints, cleanChoice, explainedTypes } from './lib/scoring.js';
@@ -123,6 +124,7 @@ function pickRow({ key, profile, view, label }) {
 // on the same control.
 function render() {
   const focused = document.activeElement?.dataset?.key;
+  const caret = document.activeElement?.selectionStart;
   const all = entries();
   for (const key of [...selected.keys()]) if (!all.some(e => e.key === key)) selected.delete(key);
 
@@ -157,7 +159,11 @@ function render() {
   $('verdicts').replaceChildren(...series.flatMap(s => (s.view ? [viewCard(s)] : [verdictCard(s), conditionCard(s)])).filter(Boolean));
   renderValues(series);
   renderTypeValues(series);
-  if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  if (focused) {
+    const el = document.querySelector(`[data-key="${CSS.escape(focused)}"]`);
+    el?.focus({ preventScroll: true });
+    if (el?.localName === 'textarea') el.setSelectionRange(caret, caret);
+  }
 }
 
 // These curves often lie close to the general one. This chart enlarges the
@@ -203,12 +209,139 @@ function choiceText(profile, { leading }) {
       : t('. Die Antworten legen etwas anderes nahe; lies am besten beide Beschreibungen.', '. The answers suggest something else; best read both descriptions.')];
 }
 
+// ── Own plans (lib/plans.js) ────────────────────────────────────────────────
+
+// Unsaved input, so that a rebuild of the page does not lose it.
+// '<profile id>' → { text } for a new plan
+// '<plan id>'    → { mode: 'edit', text } | { mode: 'review', tried, note } | { mode: 'later' }
+const drafts = new Map();
+
+function setDraft(key, draft, focusKey) {
+  if (draft) drafts.set(key, draft);
+  else drafts.delete(key);
+  render();
+  if (focusKey) document.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+}
+
+// Keeps the input if saving fails.
+async function savePlan(draftKey, write, message) {
+  try {
+    await write();
+    drafts.delete(draftKey);
+    stored = sortByUpdate(await db.getAll('profiles'));
+    render();
+    toast(message, { type: 'success' });
+  } catch (err) {
+    console.error(err);
+    toast(`${t('Der Vorsatz wurde NICHT gespeichert', 'The plan was NOT saved')}: ${err.message}`, { type: 'error', timeout: 8000 });
+  }
+}
+
+const button = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
+
+function planEditor(draftKey, save) {
+  const draft = drafts.get(draftKey);
+  const saveButton = button(t('Speichern', 'Save'), () => save(draft.text), { class: 'btn btn-primary', disabled: !draft.text.trim() });
+  return h('div', { class: 'plan-form' },
+    h('label', { class: 'field' }, h('span', {}, t('In deinen Worten: Wenn …, dann …', 'In your own words: If …, then …')),
+      h('textarea', { 'data-key': `plan-text-${draftKey}`, maxlength: String(MAX_PLAN), rows: '3',
+        oninput: e => { draft.text = e.target.value; saveButton.disabled = !draft.text.trim(); } }, draft.text)),
+    h('p', { class: 'muted small' }, t('Pass ihn an deinen Alltag an: eine Lage, die du bemerkst, und etwas Kleines, das du selbst tun kannst.',
+      'Adapt it to your everyday life: a situation you will notice and something small that you can do yourself.')),
+    h('div', { class: 'row' }, saveButton, button(t('Abbrechen', 'Cancel'), () => setDraft(draftKey, null))));
+}
+
+// The app's experiment, until somebody makes it a plan of their own. While one
+// is open there is no second suggestion.
+function suggestion(s, type) {
+  const { id } = s.profile;
+  if (s.stored && openPlans(s.profile).length) return null;
+  return h('div', { class: 'step' },
+    h('h4', {}, t('Ein kleiner Versuch', 'A small experiment')),
+    h('p', {}, TYPES[type - 1].step),
+    s.stored && (drafts.has(id)
+      ? planEditor(id, text => savePlan(id, () => addPlan(id, { type, text }), t('Vorsatz gespeichert. Ab morgen fragt dich diese Seite, was daraus geworden ist.', 'Plan saved. From tomorrow this page will ask what became of it.')))
+      : h('div', { class: 'row' }, button(t('Als Vorsatz übernehmen', 'Make it my plan'), () => setDraft(id, { text: TYPES[type - 1].step }, `plan-text-${id}`), { 'data-key': `plan-new-${id}` }))));
+}
+
+const triedLabels = () => ({ yes: t('ja', 'yes'), partly: t('teilweise', 'partly'), no: t('noch nicht', 'not yet') });
+
+function reviewForm(s, plan) {
+  const draft = drafts.get(plan.id) ?? { mode: 'review', tried: null, note: plan.note };
+  const saved = () => (draft.tried === 'no'
+    ? t('Gespeichert. Der Vorsatz bleibt offen.', 'Saved. The plan stays open.')
+    : t('Rückblick gespeichert.', 'Review saved.'));
+  return h('div', { class: 'plan-form' },
+    h('h4', {}, t('Hast du es ausprobiert?', 'Have you tried it?')),
+    h('div', { class: 'tone-options', role: 'group', 'aria-label': t('Hast du es ausprobiert?', 'Have you tried it?') },
+      ...Object.entries(triedLabels()).map(([tried, label]) => button(label, () => setDraft(plan.id, { ...draft, tried }),
+        { class: 'btn btn-option', 'data-key': `plan-${plan.id}-${tried}`, 'aria-pressed': String(draft.tried === tried) }))),
+    h('label', { class: 'field' }, h('span', {}, t('Was ist passiert? (freiwillig)', 'What happened? (optional)')),
+      h('textarea', { 'data-key': `plan-note-${plan.id}`, maxlength: String(MAX_NOTE), rows: '3',
+        oninput: e => { draft.note = e.target.value; drafts.set(plan.id, draft); } }, draft.note)),
+    h('div', { class: 'row' },
+      button(t('Rückblick speichern', 'Save review'), () => savePlan(plan.id, () => reviewPlan(s.profile.id, plan.id, draft), saved()), { class: 'btn btn-primary', disabled: !draft.tried }),
+      button(t('Später', 'Later'), () => setDraft(plan.id, { mode: 'later' }))));
+}
+
+async function askRemovePlan(s, plan) {
+  const ok = await confirmDialog({
+    title: t('Vorsatz löschen?', 'Delete plan?'),
+    body: h('div', {}, h('p', {}, plan.text), plan.note && h('p', { class: 'muted small' }, t('Der Rückblick dazu wird mitgelöscht.', 'The review of it will be deleted too.'))),
+    confirmLabel: t('Löschen', 'Delete'),
+    danger: true,
+  });
+  if (ok) await savePlan(plan.id, () => removePlan(s.profile.id, plan.id), t('Vorsatz gelöscht.', 'Plan deleted.'));
+}
+
+// Open plans stand above everything else in the card: that is why somebody
+// comes back to this page.
+function openPlanBoxes(s) {
+  if (!s.stored) return [];
+  return openPlans(s.profile).map(plan => {
+    const mode = drafts.get(plan.id)?.mode ?? (reviewDue(plan) ? 'review' : null);
+    const heading = h('h3', {}, t('Dein Vorsatz', 'Your plan'));
+    if (mode === 'edit') {
+      return h('div', { class: 'step plan' }, heading,
+        planEditor(plan.id, text => savePlan(plan.id, () => setPlanText(s.profile.id, plan.id, text), t('Vorsatz geändert.', 'Plan changed.'))));
+    }
+    return h('div', { class: 'step plan' }, heading,
+      h('p', { class: 'plan-text' }, plan.text),
+      h('p', { class: 'muted small' }, [
+        plan.createdAt && t(`vom ${formatDate(plan.createdAt)}`, `from ${formatDate(plan.createdAt)}`),
+        plan.tried === 'no' && t(`zuletzt am ${formatDate(plan.reviewedAt)}: noch nicht ausprobiert`, `last on ${formatDate(plan.reviewedAt)}: not tried yet`),
+      ].filter(Boolean).join(' · ')),
+      plan.tried === 'no' && plan.note && mode !== 'review' && h('p', { class: 'plan-text' }, plan.note),
+      plan.tried === 'no' && h('p', { class: 'muted small' }, t('Vielleicht ist er noch zu groß. Du kannst ihn ändern und kleiner machen.', 'Perhaps it is still too big. You can change it and make it smaller.')),
+      mode === 'review' && reviewForm(s, plan),
+      h('div', { class: 'row' },
+        mode !== 'review' && button(t('Rückblick eintragen', 'Add a review'), () => setDraft(plan.id, { mode: 'review', tried: null, note: plan.note }, `plan-${plan.id}-yes`), { 'data-key': `plan-review-${plan.id}` }),
+        button(t('Ändern', 'Change'), () => setDraft(plan.id, { mode: 'edit', text: plan.text }, `plan-text-${plan.id}`), { 'data-key': `plan-edit-${plan.id}` }),
+        button(t('Löschen', 'Delete'), () => askRemovePlan(s, plan), { 'data-key': `plan-remove-${plan.id}` })));
+  });
+}
+
+const historyOpen = new Set();
+
+function planHistory(s) {
+  const done = s.stored ? donePlans(s.profile) : [];
+  if (!done.length) return null;
+  return h('details', { class: 'plan-history', open: historyOpen.has(s.key), ontoggle: e => (e.target.open ? historyOpen.add(s.key) : historyOpen.delete(s.key)) },
+    h('summary', {}, `${t('Deine bisherigen Vorsätze', 'Your earlier plans')} (${done.length})`),
+    h('ul', { class: 'plan-list' }, ...done.map(plan => h('li', {},
+      h('strong', { class: 'plan-text' }, plan.text),
+      h('p', { class: 'muted small' }, [formatDate(plan.reviewedAt ?? plan.createdAt), `${t('ausprobiert', 'tried')}: ${triedLabels()[plan.tried]}`].filter(Boolean).join(' · ')),
+      plan.note && h('p', { class: 'plan-text' }, plan.note),
+      h('div', { class: 'row' }, button(t('Löschen', 'Delete'), () => askRemovePlan(s, plan), { 'data-key': `plan-remove-${plan.id}`, 'aria-label': `${t('Löschen', 'Delete')}: ${plan.text}` }))))));
+}
+
 // Opened or closed patterns stay that way when the page is rebuilt.
 const patternsOpen = new Map();
 
 // From noticing a pattern to trying something else. The experiment is only
 // offered for the type somebody chose: three at once would be a list, not a try.
-function patterns({ key, stored: isStored, profile, progress: { open } }, result) {
+function patterns(s, result) {
+  const { key, stored: isStored, profile, progress: { open } } = s;
   const { chosen, others } = explainedTypes(result, profile.choice);
   const selfCheck = isStored && !open && cleanChoice(profile.choice) === null
     && h('p', { class: 'self-check-link', style: 'margin:0' }, t('Welche Beschreibung passt am besten? Wähle im ', 'Which description fits best? Choose in the '),
@@ -228,9 +361,7 @@ function patterns({ key, stored: isStored, profile, progress: { open } }, result
       h('p', {}, type.strengths),
       h('h4', {}, t('Wohin es gehen kann', 'Where it can lead')),
       h('p', {}, type.direction),
-      n === chosen && h('div', { class: 'step' },
-        h('h4', {}, t('Ein kleiner Versuch', 'A small experiment')),
-        h('p', {}, type.step)),
+      n === chosen && suggestion(s, n),
     ];
   };
   const folded = n => {
@@ -380,7 +511,9 @@ function verdictCard(s) {
     cardTitle(s),
     h('p', { class: 'verdict' }, ...[verdictText(result)].flat()),
     choice && h('p', { class: 'verdict-choice', style: 'margin:0' }, ...[choice].flat()),
+    ...openPlanBoxes(s),
     patterns(s, result),
+    planHistory(s),
     result.level !== 'none' && h('div', {},
       h('h3', {}, t('Liegt vorn in … % der Neuberechnungen', 'Comes first in … % of recalculations')),
       h('ul', { class: 'shares' }, ...order.map(({ type, share }) => h('li', {},

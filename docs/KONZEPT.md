@@ -116,6 +116,8 @@ Herleitung, Belege und verworfene Ideen: [KONZEPT-ENTWICKLUNG.md](KONZEPT-ENTWIC
 - **Welcher Typ erklärt wird:** der im Selbstabgleich gewählte, auch wenn die Antworten etwas anderes nahelegen. Vorn liegende
   Typen stehen dann zugeklappt darunter. Ohne Wahl erscheinen die vorn liegenden Typen, wenn es höchstens drei sind.
 - Den Versuch gibt es beim Ergebnis nur zum gewählten Typ, denn drei auf einmal wären eine Liste und kein Versuch.
+- **Eigener Vorsatz:** Den Versuch kann man übernehmen und anpassen. Ab dem nächsten Tag fragt die Auswertung beim Öffnen, ob man
+  ihn ausprobiert hat und was passiert ist. Es gibt keine Erinnerungen. Vorsätze ändern keinen Wert.
 - Keine aufbauenden Zusprüche und kein Versprechen, dass etwas wirkt.
 
 ## 4. Auswertung
@@ -181,6 +183,8 @@ Mit denselben künstlichen Personen schneidet die frühere vierstufige Fassung o
   https://pubmed.ncbi.nlm.nih.gov/30359069/ (nur Zusammenfassung gelesen)
 - Wang, G. u. a. (2021): A meta-analysis of the effects of mental contrasting with implementation intentions on goal
   attainment. Front. Psychol. 12, 565202. https://pubmed.ncbi.nlm.nih.gov/34054628/ (nur Zusammenfassung gelesen)
+- Harkin, B. u. a. (2016): Does monitoring goal progress promote goal attainment? Psychol. Bull. 142(2), 198–229.
+  https://pubmed.ncbi.nlm.nih.gov/26479070/ (nur Zusammenfassung gelesen)
 - Kreuter, F. u. a. (2011): The effects of asking filter questions in interleafed versus grouped format. Sociol. Methods
   Res. 40(1), 88–104. https://ideas.repec.org/a/sae/somere/v40y2011i1p88-104.html (nur Zusammenfassung gelesen)
 - Mischel, W., Shoda, Y. (1995): A cognitive-affective system theory of personality. Psychol. Rev. 102(2), 246–268.

@@ -194,6 +194,47 @@ try {
   step(await evaluate(`document.querySelector('.verdict-choice').textContent.includes('passt zu den Antworten')`), 'Selbstabgleich steht neben dem Ergebnis');
   step(await evaluate(`document.querySelectorAll('.pattern').length === 1 && document.querySelector('.pattern[data-type="5"]').querySelectorAll('.signs li').length === 3 && !!document.querySelector('.pattern .step') && !document.querySelector('.self-check-link')`), 'Gewählter Typ mit Anzeichen, Richtung und Versuch');
   const choose = value => evaluate(`import('./lib/db.js').then(async m => { const [p] = await m.db.getAll('profiles'); await m.db.put('profiles', { ...p, choice: ${value} }); })`);
+
+  // Own plan: adopt, edit, look back from the next day on.
+  const press1 = text => evaluate(`[...document.querySelectorAll('.verdict-card button')].find(b => b.textContent === '${text}').click()`);
+  const type = (selector, text) => evaluate(`(() => { const e = document.querySelector('${selector}'); e.focus(); e.value = ${JSON.stringify(text)}; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  const plans = async () => Object.values(JSON.parse(await stored()).plans ?? {});
+  await press1('Als Vorsatz übernehmen');
+  step(await evaluate(`document.activeElement.localName === 'textarea' && document.activeElement.value.startsWith('Wenn ich vor dem Reden')`), 'Versuch als Vorsatz: Textfeld vorbelegt und im Fokus');
+  await type('.plan-form textarea', 'Wenn ich zögere, dann sage ich etwas.');
+  await press1('Speichern');
+  step(await waitFor(`document.querySelector('.step.plan .plan-text')?.textContent === 'Wenn ich zögere, dann sage ich etwas.' && !document.querySelector('.pattern .step') && !document.querySelector('.plan-form')`), 'Vorsatz steht oben, kein zweiter Vorschlag, am selben Tag keine Frage');
+  step((await plans()).length === 1 && (await plans())[0].type === 5 && !('tried' in (await plans())[0]), 'Vorsatz gespeichert');
+  const yesterday = () => evaluate(`import('./lib/db.js').then(async m => { const [p] = await m.db.getAll('profiles'); const back = d => d && new Date(Date.parse(d) - 864e5).toISOString(); await m.db.put('profiles', { ...p, plans: Object.fromEntries(Object.entries(p.plans).map(([k, v]) => [k, { ...v, createdAt: back(v.createdAt), reviewedAt: back(v.reviewedAt) }])) }); })`);
+  await yesterday();
+  await open(base + 'auswertung.html' + profileUrl);
+  step(await waitFor(`document.querySelector('.plan-form')?.textContent.includes('Hast du es ausprobiert?')`), 'Am nächsten Tag fragt die Seite nach');
+  await type('.plan-form textarea', 'keine Gelegenheit');
+  await press1('noch nicht');
+  step(await waitFor(`document.querySelector('.plan-form textarea').value === 'keine Gelegenheit' && document.querySelector('.plan-form [aria-pressed="true"]')?.textContent === 'noch nicht'`), 'Notiz bleibt beim Antippen stehen');
+  await press1('Rückblick speichern');
+  step(await waitFor(`!document.querySelector('.plan-form') && document.querySelector('.step.plan').textContent.includes('noch nicht ausprobiert')`), '„Noch nicht“: Vorsatz bleibt offen, heute keine weitere Frage');
+  await yesterday();
+  await open(base + 'auswertung.html' + profileUrl);
+  await waitFor(`!!document.querySelector('.plan-form')`);
+  await type('.plan-form textarea', 'ging gut');
+  await press1('ja');
+  await press1('Rückblick speichern');
+  step(await waitFor(`!document.querySelector('.step.plan') && !!document.querySelector('.pattern .step button') && document.querySelector('.plan-history')?.textContent.includes('ging gut')`), 'Ausprobiert: Rückblick in der Liste, neuer Vorsatz möglich');
+  step((await plans())[0].tried === 'yes' && (await plans())[0].note === 'ging gut', 'Rückblick gespeichert');
+
+  // "Save snapshot" asks whether plans go into the file.
+  await open(base + 'index.html');
+  await waitFor(`!!document.querySelector('#profile-list li')`);
+  await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; URL.createObjectURL = b => { __files.push(b); return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}; navigator.canShare = () => false;`);
+  for (const keep of [true, false]) {
+    await evaluate(`[...document.querySelectorAll('#profile-list button')].find(b => b.textContent.includes('Stand speichern')).click()`);
+    await waitFor(`!!document.querySelector('dialog[open] input[type=checkbox]')`);
+    if (!keep) await evaluate(`document.querySelector('dialog input[type=checkbox]').click()`);
+    await evaluate(`document.querySelector('dialog .btn-primary').click()`);
+    const n = keep ? 1 : 2;
+    step(await waitFor(`window.__files.length === ${n}`) && await evaluate(`__files[${n - 1}].text().then(s => ('plans' in JSON.parse(s).stores.profiles[0]) === ${keep})`), `Stand speichern mit ${keep ? 'allen' : 'weggelassenen'} Vorsätzen`);
+  }
   await choose(9);
   await open(base + 'auswertung.html' + profileUrl);
   step(await waitFor(`document.querySelector('div.pattern')?.dataset.type === '9' && !!document.querySelector('div.pattern .step')`), 'Andere Wahl als der Test: der gewählte Typ wird erklärt');

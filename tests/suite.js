@@ -12,6 +12,7 @@ import {
   CONDITIONS, rolesOf, roleKey, undecidedPairs, conditionOf, isResolved, ownConditions, openFollowUps, nextFollowUp, nextStep, whenText, ruleOf, viewsOf, shifts, reasonPattern,
 } from '../lib/conditions.js';
 import { encodePng, pngInfo, drawDefaultIcon } from '../tools/png.js';
+import { plansOf, openPlans, donePlans, reviewDue, withoutPlans } from '../lib/plans.js';
 import { getLang, setLang } from '../lib/i18n.js';
 
 // Archive written by macOS `zip -r` — folder entry, UTF-8 name "grüße.txt",
@@ -566,10 +567,57 @@ export const tests = [
     assert.deepEqual(Object.keys(record.roles), ['job', 'home', 'club']);
     assert.equal(Object.keys(record.roleAnswers).length, 17);
     assert.deepEqual(Object.keys(record.conditions), ['w78', 'w58']);
-    for (const schemaVersion of [1, 2, 3]) {
+    for (const schemaVersion of [1, 2, 3, 4]) {
       const old = await readBackupFile(new File([JSON.stringify({ format: BACKUP_FORMAT, schemaVersion, stores: { profiles: [entry('a', { answers: { a1a: 4 } })] } })], 'x.json'));
-      assert.deepEqual([old.stores.profiles[0].answers, viewsOf(old.stores.profiles[0])], [{ a1a: 4 }, []]);
+      assert.deepEqual([old.stores.profiles[0].answers, viewsOf(old.stores.profiles[0]), plansOf(old.stores.profiles[0])], [{ a1a: 4 }, [], []]);
     }
+  } },
+
+  { name: 'Vorsätze: offen bis ausprobiert, gefragt wird ab dem nächsten Tag', async run() {
+    const at = (day, hour = 12) => new Date(2026, 11, day, hour).toISOString();
+    const p = { plans: {
+      a: { type: 5, text: ' Wenn A, dann B. ', createdAt: at(1), tried: 'yes', note: 'ging gut', reviewedAt: at(3) },
+      b: { type: 5, text: 'Wenn C, dann D.', createdAt: at(5, 23) },
+      c: { type: 77, text: 'Wenn E, dann F.', createdAt: at(4), tried: 'no', reviewedAt: at(8) },
+      d: { text: '  ' }, e: null, f: { type: 1, text: 'kaputt', createdAt: 'gestern', tried: 'vielleicht', note: 7 },
+    } };
+    assert.deepEqual(plansOf(p).map(e => e.id), ['b', 'c', 'a', 'f'], 'neueste zuerst, Leeres fällt weg:');
+    assert.deepEqual(openPlans(p).map(e => e.id), ['b', 'c', 'f'], '„noch nicht“ bleibt offen:');
+    assert.deepEqual(donePlans(p).map(e => [e.text, e.note]), [['Wenn A, dann B.', 'ging gut']]);
+    assert.deepEqual([plansOf(p)[1].type, plansOf(p)[3].tried, plansOf(p)[3].note, plansOf(p)[3].createdAt], [null, null, '', null]);
+    const [b, c, a, f] = plansOf(p);
+    assert.equal(reviewDue(b, new Date(2026, 11, 5, 23, 59)), false, 'am selben Tag');
+    assert.equal(reviewDue(b, new Date(2026, 11, 6, 0, 1)), true, 'am nächsten Kalendertag');
+    assert.equal(reviewDue(c, new Date(2026, 11, 8, 20)), false, 'nach „noch nicht“ am selben Tag');
+    assert.equal(reviewDue(c, new Date(2026, 11, 9)), true, 'nach „noch nicht“ am nächsten Tag');
+    assert.equal(reviewDue(a, new Date(2027, 0, 1)), false, 'schon ausprobiert');
+    assert.equal(reviewDue(f), true, 'ohne Datum');
+    assert.deepEqual([plansOf({}), plansOf(undefined)], [[], []]);
+  } },
+
+  { name: 'Vorsätze: Import verliert keinen Rückblick, Datei zum Weitergeben ohne sie', async run() {
+    const plan = { type: 5, text: 'Wenn A, dann B.', createdAt: '2026-12-01T10:00:00.000Z' };
+    const review = { tried: 'yes', note: 'ging gut', reviewedAt: '2026-12-03T10:00:00.000Z' };
+    const reviewed = { ...entry('p'), updatedAt: '2026-12-03T10:00:00.000Z', plans: { a: { ...plan, ...review } } };
+    const other = { ...entry('p'), updatedAt: '2026-12-09T10:00:00.000Z', plans: { a: plan, b: { ...plan, text: 'Wenn C, dann D.' } } };
+
+    // The newer file does not know the review yet: it must survive.
+    const [section] = await planImport({ stores: { profiles: [other] } }, memoryDb({ profiles: [reviewed] }));
+    assert.deepEqual(section.items[0].record.plans, { a: { ...plan, ...review }, b: other.plans.b });
+    assert.ok(section.items[0].detail.startsWith('ergänzt: Vorsätze') && section.items[0].checked, section.items[0].detail);
+    // The other way round the review arrives.
+    const [back] = await planImport({ stores: { profiles: [reviewed] } }, memoryDb({ profiles: [other] }));
+    assert.deepEqual(back.items[0].record.plans, section.items[0].record.plans);
+    const [again] = await planImport({ stores: { profiles: [other] } }, memoryDb({ profiles: [section.items[0].record] }));
+    assert.equal(again.items.length, 0, 'zweiter Import ändert nichts');
+
+    const read = await readBackupFile(new File([await backupToZip(await collectBackup(memoryDb({ profiles: [reviewed] })))], 'x.zip'));
+    assert.deepEqual(read.stores.profiles, [reviewed], 'Sicherung enthält sie');
+    const { plans, ...rest } = reviewed;
+    assert.deepEqual(withoutPlans(reviewed), rest);
+    // A file without plans takes nothing away.
+    const [bare] = await planImport({ stores: { profiles: [withoutPlans(reviewed)] } }, memoryDb({ profiles: [reviewed] }));
+    assert.equal(bare.items.length, 0);
   } },
 
   { name: 'Fortschritt: Prozent, offene Fragen, nächste offene', async run() {

@@ -14,10 +14,11 @@
 | `lib/i18n.js` | Sprache Deutsch/Englisch, Umschalten ohne Neuladen |
 | `lib/scoring.js` | Werte, Bootstrap, Kandidaten, Hinweise (rein, Node-getestet) |
 | `lib/conditions.js` | „Kommt darauf an“: Bedingungen, Rollen, Regeln, Kurven daneben, nächster Schritt (rein, Node-getestet) |
+| `lib/plans.js` | Eigene Vorsätze und Rückblicke: lesen, offen/erledigt, wann gefragt wird (rein, Node-getestet) |
 | `lib/profiles.js` | Profil anlegen/ändern, „Stand speichern“, Datei zum Vergleich lesen |
 | `lib/radar.js` | SVG-Radar im Enneagramm-Symbol, für Werte 0…100 oder für Unterschiede (`range`) |
 
-Einziger gesicherter Store: `profiles` = `{ id, name, testVersion, answers, choice, roles, roleAnswers, conditions, createdAt, updatedAt }`.
+Einziger gesicherter Store: `profiles` = `{ id, name, testVersion, answers, choice, roles, roleAnswers, conditions, plans, createdAt, updatedAt }`.
 `answers` ordnet Ids Zahlen zu: `a5c` (Typ 5, dritte Aussage) 0…4, `w45` (links Typ 4, rechts Typ 5) 0…4, 2 = kommt darauf an.
 Vergleiche heißen `w…`, sieben später neu geschriebene `x…`. Antworten zu Ids, die es nicht mehr gibt (`v…` aus 1.0.0,
 `w34` und sechs weitere bis 2.0.0), bleiben gespeichert, werden aber nicht ausgewertet.
@@ -26,7 +27,10 @@ Vergleiche heißen `w…`, sieben später neu geschriebene `x…`. Antworten zu 
 Import je Schlüssel zusammenführt und keine Rollenantwort verliert. In älteren Profilen fehlen sie.
 `conditions` ordnet einem Vergleich `{ reason, then?, text?, tone? }` zu, z.B. `"w25": { "reason": "kraft", "then": 0 }`: Reichen Kraft
 und Zeit, gilt links (0), sonst rechts. `then` ist 0 oder 4. `tone` (`good`, `neutral`, `bad`) gibt es nur bei eigenen Worten. Der Import übernimmt so einen Eintrag nur als Ganzes.
-Alles davon zählt nur, solange der Vergleich selbst auf 2 steht. Rollenantworten ohne `reason` stammen aus Version 1.0.2.
+Diese Einträge zählen nur, solange der Vergleich selbst auf 2 steht. Rollenantworten ohne `reason` stammen aus Version 1.0.2.
+`plans` ordnet Ids Vorsätzen zu: `{ type, text, createdAt, tried?, note?, reviewedAt? }`, `tried` ist `yes`, `partly` oder `no`. Der
+Import führt diese Einträge Feld für Feld zusammen (`mergeEntries` in `STORES`), damit ein Rückblick nicht verloren geht, wenn
+die Datei ihn noch nicht kennt. „Stand speichern“ fragt, ob Vorsätze in die Datei sollen. Zum Vergleich geöffnete Dateien zeigen keine.
 Seiten stehen als `b=` in der URL: `1`…`10`, `selbst`.
 Antworten werden mit `db.update()` (Lesen und Schreiben in einer Transaktion) geändert.
 
@@ -102,13 +106,14 @@ Das Menü zeigt dann „⬆️ Update installieren (bereit)".
 // data.json (im ZIP) bzw. die JSON-Exportdatei
 {
   "format": "<APP_ID>-backup",      // Erkennung nach Inhalt, fremde Backups werden abgelehnt
-  "schemaVersion": 4,               // neuer als die App → Ablehnung mit Update-Hinweis
+  "schemaVersion": 5,               // neuer als die App → Ablehnung mit Update-Hinweis
   "app": "Ennea-Typen", "appVersion": "1.0.0", "exportedAt": "2026-10-12T09:30:00.000Z",
   "stores": {
     "profiles": [
       { "id": "…", "name": "…", "testVersion": 1, "answers": { "a5c": 4, "w45": 0 }, "choice": 5,
         "roles": { "r1…": "Beruf" }, "roleAnswers": { "r1…:w12": 4 },
-        "conditions": { "w12": { "reason": "rolle" } }, "createdAt": "…", "updatedAt": "…" }
+        "conditions": { "w12": { "reason": "rolle" } },
+        "plans": { "v1…": { "type": 5, "text": "Wenn …, dann …", "createdAt": "…" } }, "createdAt": "…", "updatedAt": "…" }
     ]
   }
 }
@@ -126,6 +131,7 @@ daraus wieder Blobs. Archive, die Finder neu gezippt hat (mit zusätzlicher Ordn
 | Feld lokal leer, im Import gefüllt | ergänzen | `~ ergänzt: …` angehakt |
 | Feld unterschiedlich | Importwert übernehmen | `~ geändert: …` angehakt |
 | Feld ist ein Objekt (`answers`, `roles`, `roleAnswers`, `conditions`) | je Schlüssel zusammenführen, nur lokal Vorhandenes bleibt | wie oben |
+| Feld steht in `mergeEntries` (`plans`) | auch innerhalb der Einträge je Feld zusammenführen | wie oben |
 | … und lokales `updatedAt` neuer | Importwert übernehmen, falls angehakt | **nicht** angehakt |
 | Feld im Import leer/fehlt | lokaler Wert bleibt | – |
 | Datensatz fehlt im Import | lokaler Datensatz bleibt | – |

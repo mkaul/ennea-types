@@ -69,6 +69,7 @@ async function rename(profile) {
   if (ok && name) await renameProfile(profile.id, name);
 }
 
+// Plans stay with the original: otherwise both would ask what became of them.
 async function duplicate(profile) {
   await createProfile(`${profile.name} (${t('Kopie', 'copy')})`, structuredClone({
     answers: profile.answers, choice: profile.choice, roles: profile.roles, roleAnswers: profile.roleAnswers, conditions: profile.conditions,
@@ -80,7 +81,7 @@ async function remove(profile) {
   const ok = await confirmDialog({
     title: t('Profil löschen?', 'Delete profile?'),
     body: h('div', {},
-      h('p', {}, t(`„${profile.name}“ mit allen Antworten wird auf diesem Gerät gelöscht.`, `“${profile.name}” and all its answers will be deleted on this device.`)),
+      h('p', {}, t(`„${profile.name}“ mit allen Antworten und Vorsätzen wird auf diesem Gerät gelöscht.`, `“${profile.name}” and all its answers and plans will be deleted on this device.`)),
       h('p', { class: 'muted small' }, t('Bereits gespeicherte Dateien bleiben erhalten.', 'Files you have already saved are kept.'))),
     confirmLabel: t('Löschen', 'Delete'),
     danger: true,

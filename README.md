@@ -43,7 +43,7 @@ Nach dem ersten Öffnen läuft die App ohne Netz. Die Daten hängen an der Adres
   annehmbare Reaktionen.
 - **Fixierungen und Blockaden:** Zu jedem Typ steht, woran er festhält und was dadurch zu kurz kommt.
 - **Erkennen und ausprobieren:** Drei Anzeichen für den Alltag, eine Richtung und ein kleiner Wenn-dann-Versuch zum
-  selbst gewählten Typ.
+  selbst gewählten Typ. Den Versuch kannst du als eigenen Vorsatz speichern und später festhalten, was daraus wurde.
 - **Kommt darauf an:** Die App fragt sofort nach, wovon es abhängt, und macht daraus Wenn-dann-Regeln und eigene Kurven im
   Radar, auch je Rolle. Bei Aussagen auf „teils, teils“ geht das freiwillig.
 - **Sichtbare Unsicherheit:** Liegen mehrere Typen gleichauf, nennt die App alle.

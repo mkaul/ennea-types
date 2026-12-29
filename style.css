@@ -410,8 +410,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .tone-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: 0.6rem; align-items: center; overflow-wrap: anywhere; }
 .tone-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
 @media (max-width: 480px) { .tone-row { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; } }
-.rules { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
-.rules p { margin: 0.2rem 0 0; }
+.rules, .plan-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+.rules p, .plan-list p { margin: 0.2rem 0 0; }
 
 /* Curves for conditions and roles stand indented below their profile. */
 .pick-view { margin-left: 1.5rem; }
@@ -427,6 +427,17 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .type .signs-label { margin-bottom: 0.2rem; }
 .step { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-left: 4px solid var(--accent); }
 .step h4 { margin-top: 0; }
+.step .row, .plan-form { margin-top: 0.6rem; }
+.step.plan { display: grid; gap: 0.4rem; margin-top: 0; }
+.step.plan h3, .step.plan p, .plan-form p, .plan-form h4 { margin: 0; }
+.step.plan .row, .step.plan .plan-form { margin-top: 0.2rem; }
+.plan-form { display: grid; gap: 0.6rem; }
+.plan-form h4 { font-size: 0.95rem; }
+.plan-list .row { margin-top: 0.5rem; }
+/* Own words: keep line breaks, never stick out. */
+.plan-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.check-line { align-items: center; min-height: 44px; }
+.check-line input { width: 1.25rem; height: 1.25rem; margin: 0; flex-shrink: 0; }
 .fixations { display: grid; gap: 0.6rem; }
 .fixations p { margin: 0; }
 .fixations p + p { margin-top: 0.3rem; }

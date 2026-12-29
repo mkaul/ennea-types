@@ -1,6 +1,6 @@
 # Konzept: Was die Auswertung noch leisten kann
 
-Stand 29.12.2026: Stufen A und B sind umgesetzt, Stufe C ist offen. Ergänzt [KONZEPT.md](KONZEPT.md). „Heute“ meint den Stand vor der
+Stand 29.12.2026: Stufen A, B und C sind umgesetzt. Ergänzt [KONZEPT.md](KONZEPT.md). „Heute“ meint den Stand vor der
 Umsetzung. Die gültigen Texte stehen in lib/types.js.
 
 ## 1. Ergebnis
@@ -164,17 +164,21 @@ A und B ändern weder Testwerte noch gespeicherte Daten. `TEST_VERSION`, `DB_VER
 
 Zu C:
 - Kein Erinnern per Benachrichtigung. Der Rückblick erscheint nur, wenn man die Auswertung ohnehin öffnet.
-- Vorsätze liegen im Profil unter eigenen Schlüsseln, `plans: { "<id>": { type, text, createdAt, tried, note } }`. Ein einzelnes
+- Vorsätze liegen im Profil unter eigenen Schlüsseln, `plans: { "<id>": { type, text, createdAt, tried, note, reviewedAt } }`. Ein einzelnes
   Objekt `plan` würde der Import feldweise vermischen, sodass aus zwei Vorsätzen einer aus beiden Teilen entstünde.
+  Innerhalb eines Eintrags führt der Import dagegen Feld für Feld zusammen, sonst ginge ein Rückblick verloren, den die
+  Datei noch nicht kennt.
+- Gefragt wird ab dem nächsten Kalendertag. „Noch nicht“ lässt den Vorsatz offen, denn nur das Tun zählt. Solange einer
+  offen ist, schlägt die App keinen zweiten vor.
 - `DB_VERSION` und `SCHEMA_VERSION` steigen, alte Dateien bleiben lesbar.
 - Vorsatz und Rückblick sind persönlich und stünden auch in der Datei, die man zum Vergleich weitergibt. Beim Speichern
-  müsste man sie deshalb weglassen können.
+  kann man sie deshalb weglassen. Dateien, die zum Vergleich geöffnet werden, zeigen keine.
 
 **Empfehlung:** A und B zusammen umsetzen. C erst, wenn sich zeigt, dass die Versuche genutzt werden.
 
 ## 8. Entscheidungen
 
-Am 29.12.2026 wie empfohlen entschieden: Richtung ohne Linien, zuerst A und B, Texte wie in Abschnitt 6.
+Am 29.12.2026 wie empfohlen entschieden: Richtung ohne Linien, zuerst A und B, Texte wie in Abschnitt 6. Danach auch C.
 
 1. **Entwicklungsrichtung ohne Linien?** Empfohlen: ja. Bei den Typen 1, 2, 5, 7 und 8 kommt nach eigener Einschätzung ohnehin
    etwas Ähnliches heraus wie in der Lehre, die Linie brächte also wenig hinzu. Wer sie sucht, fände auf der Info-Seite einen Absatz: was die
