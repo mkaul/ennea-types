@@ -14,6 +14,7 @@ import {
 import { encodePng, pngInfo, drawDefaultIcon } from '../tools/png.js';
 import { plansOf, openPlans, donePlans, reviewDue, withoutPlans } from '../lib/plans.js';
 import { getLang, setLang } from '../lib/i18n.js';
+import { textRuleViolations } from './text-rules.js';
 
 // Archive written by macOS `zip -r` — folder entry, UTF-8 name "grüße.txt",
 // one DEFLATE and one STORED entry.
@@ -135,16 +136,6 @@ export const tests = [
         assert.ok(text !== de[i], `nicht übersetzt: ${de[i]}`);
         assert.ok(!/[äöüß]/i.test(text.replace('Óscar', '')), `Umlaut im Englischen: ${text}`);
       });
-    },
-  },
-  {
-    name: 'Zweisprachig: Beschreibungen verraten auch auf Englisch weder Nummer noch Name',
-    run() {
-      inLanguage('en', () => TYPES.forEach((type, i) => {
-        const portrait = [...type.portrait, type.fixation, type.block].join(' ');
-        assert.ok(!/\bType\b|\d/.test(portrait), `Typ ${i + 1}: Nummer im Porträt`);
-        assert.ok(!portrait.toLowerCase().includes(type.name.toLowerCase()), `Typ ${i + 1}: Name im Porträt`);
-      }));
     },
   },
   {
@@ -341,32 +332,44 @@ export const tests = [
     assert.deepEqual([STATEMENTS[0].id, STATEMENTS[53].id, PAIRS[0].id, PAIRS[35].id], ['a1b', 'a7a', 'w45', 'w15']);
   } },
 
-  { name: 'Typtexte: vollständig, Texte im Selbstabgleich verraten weder Nummer noch Namen', async run() {
+  // Reports every broken rule at once, for editing the texts by hand.
+  { name: 'Typtexte: alle Regeln eingehalten, Deutsch und Englisch', async run() {
     assert.equal(TYPES.length, 9);
-    for (const [i, t] of TYPES.entries()) {
-      for (const field of ['name', 'motive', 'strengths', 'pressure', 'question', 'contrast', 'fixation', 'block', 'direction', 'step']) assert.ok(t[field], `Typ ${i + 1}: ${field}`);
-      assert.equal(t.portrait.length, 2);
-      assert.ok(/^Du glaubst insgeheim, .+\. Also .+\.$/.test(t.fixation), `Typ ${i + 1}: Aufbau der Fixierung`);
-      const portrait = [...t.portrait, t.fixation, t.block].join(' ');
-      assert.ok(!/\bTyp\b|\d/.test(portrait), `Typ ${i + 1}: Nummer im Porträt`);
-      assert.ok(!portrait.toLowerCase().includes(t.name.toLowerCase()), `Typ ${i + 1}: Name im Porträt`);
-    }
+    const found = ['de', 'en'].flatMap(lang => inLanguage(lang, () => textRuleViolations(TYPES, lang)));
+    assert.ok(!found.length, `${found.length} Regelverletzung${found.length === 1 ? '' : 'en'}:\n${found.map((m, i) => `      ${i + 1}. ${m}`).join('\n')}`);
   } },
 
-  { name: 'Typtexte: Anzeichen, Richtung und Versuch sind bei allen Typen gleich gebaut', async run() {
-    const forms = {
-      de: { direction: /^Vo[mn] .+ zu[mr] [^.]+\. [^.]+ bleibt dir\. Dazu kommt[^.]+\.$/, step: /^Wenn (ich|mich|mir) [^.]+, dann [^.]+\.$/ },
-      en: { direction: /^From .+ to [^.]+\. You keep your [^.]+\. Added to it is [^.]+\.$/, step: /^If [^.]+, then I [^.]+\.$/ },
-    };
-    for (const [lang, form] of Object.entries(forms)) {
-      inLanguage(lang, () => {
-        for (const [i, type] of TYPES.entries()) {
-          assert.equal(type.signs.length, 3, `${lang}, Typ ${i + 1}: Anzeichen`);
-          assert.ok(/^[„“]/.test(type.signs[0]), `${lang}, Typ ${i + 1}: Der Gedanke steht wörtlich da`);
-          for (const [field, pattern] of Object.entries(form)) assert.ok(pattern.test(type[field]), `${lang}, Typ ${i + 1}: Aufbau von ${field}`);
-        }
-        assert.equal(new Set(TYPES.flatMap(type => [...type.signs, type.direction, type.step])).size, 45, `${lang}: kein Satz doppelt`);
-      });
+  { name: 'Typtexte: Regelverletzungen werden erkannt und benannt', async run() {
+    // Nine sound texts; each case breaks one of them.
+    const sound = Array.from({ length: 9 }, (_, i) => {
+      const x = 'abcdefghi'[i];
+      return {
+        name: `Name${x}`, motive: 'Motiv', portrait: ['Erster Absatz.', 'Zweiter Absatz.'], strengths: 'Stärken', pressure: 'Druck', question: 'Frage?', contrast: 'Typ 1 ist anders.',
+        fixation: 'Du glaubst insgeheim, dass etwas fehlt. Also sorgst du vor.', block: 'Dadurch bleibt etwas aus.',
+        signs: [`„Gedanke ${x}“`, `Verhalten ${x}.`, `Wirkung ${x}.`],
+        direction: `Vom Halten zum Teilen ${x}. Deine Kraft bleibt dir. Dazu kommt die Freiheit, auch andere um etwas zu bitten.`,
+        step: `Wenn ich zögere, dann sage ich ${x}.`,
+      };
+    });
+    const check = (n, patch) => textRuleViolations(sound.map((e, i) => (i === n - 1 ? { ...e, ...patch } : e)), 'de');
+    assert.deepEqual(check(1, {}), []);
+    const long = check(8, { direction: `${sound[7].direction} Übergriffigkeit oder gar Kontrolle fallen weg. Führungsqualitäten bleiben.` });
+    assert.equal(long.length, 3, long.join(' | '));
+    assert.ok(/„gleiche Gewichtung“.*direction.*Typ 8 hat hier \d+ Zeichen, die anderen haben \d+ bis \d+/.test(long[0]), long[0]);
+    assert.ok(/„Die Richtung nimmt nichts weg“.*Nur Typ 8 .*„fallen weg“/.test(long[1]), long[1]);
+    assert.ok(/„gleicher Aufbau“.*direction.*Typ 8/.test(long[2]), long[2]);
+    for (const [rule, patch] of [
+      ['vollständig', { block: ' ' }],
+      ['gleiche Gewichtung', { contrast: 'x'.repeat(80) }],
+      ['Die Richtung nimmt nichts weg', { direction: 'Vom Halten zum Teilen. Deine Kraft bleibt dir. Dazu kommt, dass du nicht mehr so streng mit dir und anderen bist.' }],
+      ['gleicher Aufbau', { step: 'Ich sage morgen etwas.' }],
+      ['gleicher Aufbau', { signs: ['Gedanke', 'Verhalten.', 'Wirkung.'] }],
+      ['Der Selbstabgleich verrät den Typ nicht', { block: 'Als Typ bleibt etwas aus.' }],
+      ['Der Selbstabgleich verrät den Typ nicht', { block: 'Durch das namec bleibt etwas aus.' }],
+      ['kein Satz doppelt', { step: sound[0].step }],
+    ]) {
+      const found = check(3, patch);
+      assert.ok(found.length === 1 && found[0].startsWith(`Regel „${rule}“`), `${rule}: ${found.join(' | ') || 'nicht erkannt'}`);
     }
   } },
 

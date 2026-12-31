@@ -3,15 +3,17 @@
 // app so the update scenario can change files:
 //   1. tests/index.html self-test
 //   2. all pages and the icon generator load without console errors
-//   3. E2E: create a profile, answer, compare → server OFF → reload: app + data still there
+//   3. All nine types: click through every page, expect that type as result
+//   4. E2E: create a profile, answer, compare → server OFF → reload: app + data still there
 //      → server ON with bumped version → new version waits (no silent
 //      switch) → "Update" button → reload into the new version
 // Served below /ennea-typen/, as GitHub Pages does.
 //   npm run test:browser                  everything
 //   node tools/test-browser.mjs selftest  parts 1 and 2 only
+//   node tools/test-browser.mjs types     fill in all forms once per type only
 //   node tools/test-browser.mjs flow      questionnaire and result page only
 //   node tools/test-browser.mjs offline   offline and update only
-//   The three parts are independent and can run at the same time.
+//   The four parts are independent and can run at the same time.
 //   (CHROME=/path/to/chrome to override)
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm, cp, readFile, writeFile } from 'node:fs/promises';
@@ -127,7 +129,7 @@ try {
   }
 
   if (only !== 'selftest') {
-  // 3. E2E: offline + update flow.
+  // Helpers for parts 3 and 4.
   const step = (ok, label) => { console.log(`${ok ? '✓' : '✗'} E2E: ${label}`); if (!ok) exitCode = 1; return ok; };
   const waitFor = async (expression, ms = 10000) => {
     for (let t = 0; t < ms; t += 100) {
@@ -143,6 +145,78 @@ try {
   await open(base + 'index.html');
   step(await waitFor('!!navigator.serviceWorker.controller'), 'Service Worker steuert die Seite');
   step(await waitFor(`${titleVersion} === 'v${v1}'`), `Header zeigt v${v1}`);
+
+  // 3. All nine types. Questions and answers are found by the text on the
+  // screen, not by id or value: a mix-up between display and storage shows.
+  if (!only || only === 'types') {
+  problems.length = 0;
+  const forward = () => evaluate(`document.getElementById('btn-forward').click()`);
+  for (let type = 1; type <= 9; type++) {
+    await open(base + 'index.html');
+    await waitFor(`!!document.getElementById('new-form')`);
+    await evaluate(`(() => {
+      const f = document.getElementById('new-form');
+      f.elements.name.value = 'Typ-Test ${type}';
+      f.requestSubmit();
+    })()`);
+    for (let page = 1; page <= 10; page++) {
+      // Page 1 opens without a page key in the URL.
+      await waitFor(`document.querySelectorAll('.question.is-open').length === 9 && (${page} === 1 || location.search.includes('b=${page}'))`);
+      await evaluate(`(async () => {
+        const { answersFor } = await import('./tests/suite.js');
+        const { STATEMENTS, PAIRS } = await import('./lib/items.js');
+        const answers = answersFor(${type});
+        const text = (el, selector) => el.querySelector(selector)?.textContent;
+        for (const el of document.querySelectorAll('.question')) {
+          const pair = !!el.querySelector('.pair-texts');
+          const q = pair
+            ? PAIRS.find(e => e.left.text === text(el, '[data-side="left"]') && e.right.text === text(el, '[data-side="right"]'))
+            : STATEMENTS.find(e => e.text === text(el, 'legend span:last-child'));
+          const label = (pair ? ['klar links', 'eher links', 'kommt darauf an', 'eher rechts', 'klar rechts'] : ['––', '–', '○', '+', '++'])[answers[q.id]];
+          [...el.querySelectorAll('.scale label')].find(e => e.textContent === label).click();
+        }
+      })()`);
+      await forward();
+    }
+    const saved = `(async () => {
+      const { db } = await import('./lib/db.js');
+      return (await db.getAll('profiles')).find(p => p.name === 'Typ-Test ${type}');
+    })()`;
+    step(await waitFor(`(async () => {
+      const { answersFor } = await import('./tests/suite.js');
+      const expected = Object.entries(answersFor(${type}));
+      const { answers } = await ${saved};
+      return expected.length === 90 && Object.keys(answers).length === 90 && expected.every(([id, v]) => answers[id] === v);
+    })()`), `Typ ${type}: alle 90 Antworten angeklickt und richtig gespeichert`);
+
+    await waitFor(`document.querySelectorAll('input[name="choice"]').length >= 4`);
+    await evaluate(`(async () => {
+      const { TYPES } = await import('./lib/types.js');
+      [...document.querySelectorAll('.choice')].find(e => e.textContent.includes(TYPES[${type - 1}].portrait[0])).click();
+    })()`);
+    step(await waitFor(`${saved}.then(p => p.choice === ${type})`), `Typ ${type}: eigene Beschreibung steht zur Wahl, Auswahl gespeichert`);
+    await forward();
+    const result = await waitFor(`location.pathname.endsWith('/auswertung.html') && document.querySelector('.verdict-card .verdict')?.textContent`);
+    step(await evaluate(`(() => {
+      const cards = document.querySelectorAll('.verdict-card');
+      return cards.length === 1 && cards[0].dataset.level === 'clear'
+        && cards[0].querySelector('.verdict strong').textContent.startsWith('Typ ${type}')
+        && cards[0].querySelector('.verdict-choice').textContent.includes('passt zu den Antworten')
+        && cards[0].querySelector('.pattern').dataset.type === '${type}';
+    })()`).catch(() => false), `Typ ${type}: Auswertung ergibt klar Typ ${type}${result ? ` („${result}“)` : ' (keine Auswertung)'}`);
+    // The following parts expect an empty database.
+    await evaluate(`(async () => {
+      const { db } = await import('./lib/db.js');
+      for (const p of await db.getAll('profiles')) await db.delete('profiles', p.id);
+    })()`);
+  }
+  step(problems.length === 0, `Alle Typen: keine Konsolenfehler${problems.length ? `: ${problems.join(' | ')}` : ''}`);
+  await open(base + 'index.html');
+  await waitFor(`!!document.getElementById('new-form')`);
+  }
+
+  // 4. E2E: questionnaire in detail, offline + update flow.
+  if (only !== 'types') {
   await evaluate(`(() => {
     const f = document.getElementById('new-form');
     f.elements.name.value = 'Offline-Test';
@@ -447,6 +521,7 @@ try {
   const caches = await evaluate(`caches.keys()`);
   step(JSON.stringify(caches) === JSON.stringify([`${APP_ID}-v${v2}`]), `Alter Cache entfernt (${caches.join(', ')})`);
 
+  }
   }
   }
 

@@ -119,34 +119,42 @@ verschiebt, wenn Bedingungen nicht erfüllt sind. Der Selbstabgleich bleibt unve
 
 | Typ | Richtung | Versuch |
 |---|---|---|
-| 1 | Vom Berichtigen zum Geltenlassen | Wenn ich etwas zum zweiten Mal nachbessere, dann höre ich auf und nenne eine Sache, die gelungen ist. |
-| 2 | Vom Geben zum Bitten | Wenn ich ungefragt helfen will, dann bitte ich am selben Tag auch jemanden um etwas. |
-| 3 | Vom Vorzeigen zum Spüren | Wenn ich eine Aufgabe abschließe, dann warte ich fünf Minuten mit der nächsten und benenne, wie es mir geht. |
-| 4 | Von der Sehnsucht zum Vorhandenen | Wenn ich mich mit jemandem vergleiche, dann bringe ich erst eine alltägliche Sache zu Ende. |
-| 5 | Vom Vorbereiten zum Mitmachen | Wenn ich vor dem Reden noch etwas nachlesen will, dann sage ich erst einen unfertigen Gedanken. |
-| 6 | Vom Prüfen zum eigenen Urteil | Wenn ich zum dritten Mal nachfrage, dann entscheide ich mit dem, was ich weiß, und notiere später, wie es ausging. |
-| 7 | Vom Weiterziehen zum Bleiben | Wenn mir mitten in etwas Unangenehmem ein neuer Plan einfällt, dann notiere ich ihn und bleibe noch zwei Minuten bei der Sache. |
-| 8 | Vom Starksein zum Sichzeigen | Wenn mich etwas trifft und ich laut werde, dann sage ich später einer vertrauten Person, was mich getroffen hat. |
-| 9 | Vom Mitgehen zum Mitreden | Wenn mich jemand fragt, was ich möchte, dann nenne ich einen Wunsch, bevor ich zurückfrage. |
+| 1 | Vom Berichtigen zum Geltenlassen | Wenn ich etwas zum zweiten Mal nachbessere, dann höre ich auf, lege es für heute weg und nenne eine Sache, die daran schon gelungen ist. |
+| 2 | Vom Geben zum Bitten | Wenn ich ungefragt helfen will, dann frage ich erst, ob Hilfe erwünscht ist, und bitte am selben Tag auch selbst jemanden um etwas. |
+| 3 | Vom Vorzeigen zum Spüren | Wenn ich eine Aufgabe abschließe, dann warte ich fünf Minuten mit der nächsten und benenne, wie es mir geht, auch wenn es nichts zum Vorzeigen ist. |
+| 4 | Von der Sehnsucht zum Vorhandenen | Wenn ich mich mit jemandem vergleiche, dann bringe ich erst eine alltägliche Sache zu Ende und nenne etwas, das mir daran gefallen hat. |
+| 5 | Vom Vorbereiten zum Mitmachen | Wenn ich vor dem Reden noch etwas nachlesen will, dann sage ich erst einen unfertigen Gedanken und gebe zu, was ich noch nicht weiß. |
+| 6 | Vom Prüfen zum eigenen Urteil | Wenn ich zum dritten Mal nachfrage, dann entscheide ich mit dem, was ich weiß, und notiere später, wie es ausging und was ich richtig eingeschätzt habe. |
+| 7 | Vom Weiterziehen zum Bleiben | Wenn mir mitten in etwas Unangenehmem ein neuer Plan einfällt, dann notiere ich ihn und bleibe noch zwei Minuten bei der Sache und bei dem, was ich spüre. |
+| 8 | Vom Starksein zum Sichzeigen | Wenn mich etwas trifft und ich laut werde, dann sage ich später einer vertrauten Person, was mich getroffen oder gar verletzt hat oder was ich ungerecht fand. |
+| 9 | Vom Mitgehen zum Mitreden | Wenn mich jemand fragt, was ich möchte, dann nenne ich einen Wunsch, bevor ich zurückfrage, und lasse ihn stehen, ohne ihn gleich abzuschwächen. |
 
 ### Zwei Beispiele für die Anzeichen
 
 **Typ 1**
-- Gedanke: „Das hätte man besser machen können“, noch bevor du dich gefreut hast.
-- Verhalten: Du besserst etwas nach, das längst fertig war.
-- Bei anderen: Sie zeigen dir ihre Arbeit erst, wenn sie fertig ist, oder gar nicht.
+- Gedanke: „Das hätte man besser machen können“, noch bevor du dich gefreut hast, aus Angst, dass ein Fehler auf dich zurückfällt.
+- Verhalten: Du besserst etwas nach, das längst fertig war. Du glaubst dafür sorgen zu müssen, dass alles stimmt, obwohl niemand etwas beanstandet hat.
+- Bei anderen: Sie zeigen dir ihre Arbeit erst spät oder gar nicht, wenn aus Sorgfalt Nörgelei oder gar Bevormundung wurde.
 - Richtung: Vom Berichtigen zum Geltenlassen. Dein Blick für Fehler bleibt dir. Dazu kommt die Freiheit, einen stehen zu lassen.
 
 **Typ 8**
-- Gedanke: „Bloß nichts anmerken lassen.“
-- Verhalten: Du wirst lauter oder schneller, obwohl niemand widersprochen hat.
-- Bei anderen: Sie sagen dir erst spät oder über Dritte, dass ihnen etwas zu viel war.
+- Gedanke: „Bloß nichts anmerken lassen.“ wegen Angst, dass etwas als Schwäche gedeutet werden könnte.
+- Verhalten: Du wirst lauter oder schneller, obwohl niemand widersprochen hat. Du glaubst dich durchsetzen zu müssen, obwohl sich dir niemand in den Weg stellt.
+- Bei anderen: Sie sagen dir erst spät oder über Dritte, dass ihnen etwas zu viel war, wenn aus Führung Übergriffigkeit oder gar Kontrolle wurde.
 - Richtung: Vom Starksein zum Sichzeigen. Deine Kraft bleibt dir. Dazu kommt, dass andere merken, wann du selbst Beistand brauchst.
 
 ### Regeln für diese Texte
 
 - Gleicher Aufbau für alle neun: drei Anzeichen, Richtung „Vom/Von … zum …“ mit zwei Sätzen („… bleibt dir. Dazu kommt …“),
   ein Versuch „Wenn …, dann …“. Ein Test prüft die Form in beiden Sprachen.
+- Langform nach dem Vorbild von Typ 8 (31.12.2026), für alle neun: Der Gedanke nennt die Angst dahinter, das Verhalten den
+  vermeintlichen Zwang („Du glaubst … zu müssen, obwohl …“), die Wirkung den Punkt, an dem eine Stärke kippt („wenn aus …
+  wurde“). `strengths` endet mit einer Kehrseite („aber auch …“), `pressure` mit dem, was man selbst nicht merkt, `question`
+  beginnt mit einer Frage an andere.
+- Gleiche Gewichtung: In jedem Feld sind alle neun Texte ähnlich lang. Erlaubt ist ein Viertel Abstand vom Median der anderen
+  acht, mindestens aber 40 Zeichen.
+- `npm test` nennt jede verletzte Regel mit Typ, Feld und Sprache (tests/text-rules.js). Dass die Richtung nichts wegnimmt, prüft
+  es nur an typischen Wörtern wie „fallen weg“ oder „nicht mehr“.
 - Ein Anzeichen muss man bemerken können. „Du bist unsicher“ genügt nicht.
 - Ein Versuch ist am selben Tag machbar, harmlos und hängt nicht davon ab, dass andere mitspielen.
 - Die Richtung nimmt nichts weg. Sie ergänzt, was die Blockade verhindert.

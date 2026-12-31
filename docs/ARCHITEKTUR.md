@@ -158,6 +158,6 @@ zeigen statt „Failed to fetch".
 
 | Befehl | Was |
 |---|---|
-| `npm test` | tests/suite.js in Node: ZIP (inkl. Fixture von macOS `zip`, Beschädigung), Merge, Backup-Rundreisen ZIP/JSON/Finder-Re-Zip, PNG |
-| `npm run test:browser` | Headless Chrome mit frischem Profil auf einer Kopie der App: Selbsttest (zusätzlich IndexedDB, localStorage, Service Worker), Seiten ohne Konsolenfehler, **E2E**: Test ausfüllen und auswerten → Server aus → App und Daten da → neue Version auf dem Server → wartet → Update-Button → neue Version, Daten erhalten, alter Cache weg |
+| `npm test` | tests/suite.js in Node: ZIP (inkl. Fixture von macOS `zip`, Beschädigung), Merge, Backup-Rundreisen ZIP/JSON/Finder-Re-Zip, PNG, Regeln für die Typtexte (tests/text-rules.js) |
+| `npm run test:browser` | Headless Chrome mit frischem Profil auf einer Kopie der App: Selbsttest (zusätzlich IndexedDB, localStorage, Service Worker), Seiten ohne Konsolenfehler, **alle neun Typen**: je Typ alle 90 Antworten und den Selbstabgleich anklicken, die Auswertung muss diesen Typ klar ergeben (einzeln: `node tools/test-browser.mjs types`), **E2E**: Test ausfüllen und auswerten → Server aus → App und Daten da → neue Version auf dem Server → wartet → Update-Button → neue Version, Daten erhalten, alter Cache weg |
 | `/tests/` im Browser | Selbsttest auf dem Zielgerät, z.B. iPhone |
