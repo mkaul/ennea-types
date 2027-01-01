@@ -267,6 +267,7 @@ try {
   step(await waitFor(`document.querySelector('.verdict-card')?.dataset.level === 'clear' && document.querySelector('.verdict').textContent.includes('Typ 5')`), 'Ergebnis: klar Typ 5');
   step(await evaluate(`document.querySelector('.verdict-choice').textContent.includes('passt zu den Antworten')`), 'Selbstabgleich steht neben dem Ergebnis');
   step(await evaluate(`document.querySelectorAll('.pattern').length === 1 && document.querySelector('.pattern[data-type="5"]').querySelectorAll('.signs li').length === 3 && !!document.querySelector('.pattern .step') && !document.querySelector('.self-check-link')`), 'Gewählter Typ mit Anzeichen, Richtung und Versuch');
+  step(await evaluate(`document.querySelectorAll('.patterns > .pause').length === 1 && /Körper.*fühle.*sofort tun/.test(document.querySelector('.patterns > .pause').textContent)`), 'Einmal für alle Typen: Empfindung, Gefühl und Impuls unterscheiden');
   const choose = value => evaluate(`import('./lib/db.js').then(async m => { const [p] = await m.db.getAll('profiles'); await m.db.put('profiles', { ...p, choice: ${value} }); })`);
 
   // Own plan: adopt, edit, look back from the next day on.

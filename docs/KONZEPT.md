@@ -118,6 +118,9 @@ Herleitung, Belege und verworfene Ideen: [KONZEPT-ENTWICKLUNG.md](KONZEPT-ENTWIC
 - Den Versuch gibt es beim Ergebnis nur zum gewählten Typ, denn drei auf einmal wären eine Liste und kein Versuch.
 - **Eigener Vorsatz:** Den Versuch kann man übernehmen und anpassen. Ab dem nächsten Tag fragt die Auswertung beim Öffnen, ob man
   ihn ausprobiert hat und was passiert ist. Es gibt keine Erinnerungen. Vorsätze ändern keinen Wert.
+- **Bevor du handelst:** drei Fragen, für alle Typen gleich, einmal unter den Beschreibungen: Körperempfindung, Gefühl, Impuls. Der
+  Versuch setzt beim Anzeichen an, und dort ist der Impuls oft schon da. Die Fragen sagen nicht, dass ein Gefühl falsch ist
+  oder weg soll, nur dass man ihm nicht sofort folgen muss.
 - Keine aufbauenden Zusprüche und kein Versprechen, dass etwas wirkt.
 
 ## 4. Auswertung
@@ -185,6 +188,10 @@ Mit denselben künstlichen Personen schneidet die frühere vierstufige Fassung o
   attainment. Front. Psychol. 12, 565202. https://pubmed.ncbi.nlm.nih.gov/34054628/ (nur Zusammenfassung gelesen)
 - Harkin, B. u. a. (2016): Does monitoring goal progress promote goal attainment? Psychol. Bull. 142(2), 198–229.
   https://pubmed.ncbi.nlm.nih.gov/26479070/ (nur Zusammenfassung gelesen)
+- Huggins, R. V. (2022): The Enneagram’s false history and occult roots. Bibliotheca Sacra 179(714).
+  https://www.galaxie.com/article/bsac179-714-03 (nur Zusammenfassung gelesen)
+- Kjærvik, S. L., Bushman, B. J. (2024): A meta-analytic review of anger management activities that increase or decrease arousal.
+  Clin. Psychol. Rev. 109, 102414. https://pubmed.ncbi.nlm.nih.gov/38518585/ (Zusammenfassung und Pressemitteilung gelesen)
 - Kreuter, F. u. a. (2011): The effects of asking filter questions in interleafed versus grouped format. Sociol. Methods
   Res. 40(1), 88–104. https://ideas.repec.org/a/sae/somere/v40y2011i1p88-104.html (nur Zusammenfassung gelesen)
 - Mischel, W., Shoda, Y. (1995): A cognitive-affective system theory of personality. Psychol. Rev. 102(2), 246–268.
