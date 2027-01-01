@@ -194,6 +194,22 @@ Am 29.12.2026 wie empfohlen entschieden: Richtung ohne Linien, zuerst A und B, T
 2. **Umfang:** A und B, oder C gleich mit?
 3. **Texte:** Treffen Ton und Richtung in Abschnitt 6? Danach entstehen die übrigen sieben Anzeichen und das Englische.
 
+## 9. Nachtrag 1.1.2027: Anregungen aus einem Interview
+
+Geprüft wurde ein Gespräch mit dem Psychologen und spirituellen Lehrer Christian Meyer im Podcast „Evolution Yoga“ (Susanne Mors), das
+das Enneagramm am Typ 6 ausführlich erklärt. Übernommen wurden Gedanken, keine Formulierungen.
+
+| Aussage im Interview | Prüfung | Entscheidung |
+|---|---|---|
+| Körperempfindung, Gefühl und Impuls unterscheiden; das Gefühl fühlen, auf den Impuls verzichten | für alle Typen gleich brauchbar, schließt die Lücke zwischen Anzeichen und Versuch | aufgenommen als „Bevor du handelst“ |
+| Hinter dem Muster steht eine Angst, die man vermeidet | steht in `fixation` und im ersten Anzeichen („aus Angst, dass …“) | vorhanden |
+| Eigenes Feld „Impuls“ je Typ | das zweite Anzeichen nennt Verhalten und vermeintlichen Zwang schon | weglassen, wäre doppelt |
+| Die Wüstenväter haben die Enneagrammarbeit erfunden | Evagrius nennt acht Gedanken, nicht neun Typen; die Verbindung mit der Figur stammt nach Huggins (2022) von Ichazo | Herkunft auf der Info-Seite klargestellt |
+| Typ 6 wird unter Stress zu 3, entspannt zu 9 | Stressrichtung zweimal geprüft und nicht bestätigt (Abschnitt 3) | weglassen |
+| Etwa 50 % der Menschen sind Typ 6 | im Interview ohne Quelle. Der Test hat keine Normstichprobe und könnte es nicht prüfen | weglassen |
+| 95 % kennen nach einem viertägigen Seminar ihren Typ | zeigt, dass Menschen sich zuordnen, nicht, dass die Zuordnung stimmt | weglassen |
+| 27 Untertypen | dafür müssten schon die neun Typen getrennt messbar sein, und das sind sie meist nicht (Hook u. a. 2021) | weglassen |
+
 ## Quellen
 
 Falls nicht anders vermerkt, wurde nur die Zusammenfassung gelesen.
@@ -207,6 +223,7 @@ Falls nicht anders vermerkt, wurde nur die Zusammenfassung gelesen.
   https://pubmed.ncbi.nlm.nih.gov/30416328/ (Die Zusammenfassung berichtet Fortschritte bei einem Teil der Teilnehmenden.)
 - Harkin, B. u. a. (2016): Does monitoring goal progress promote goal attainment? Psychol. Bull. 142(2), 198–229.
   https://pubmed.ncbi.nlm.nih.gov/26479070/
+- Huggins, R. V. (2022) und Kjærvik, S. L., Bushman, B. J. (2024): siehe [KONZEPT.md](KONZEPT.md).
 - Hudson, N. W., Fraley, R. C. (2015): Volitional personality trait change. J. Pers. Soc. Psychol. 109(3), 490–507.
   https://pubmed.ncbi.nlm.nih.gov/25822032/
 - Hudson, N. W. u. a. (2019): You have to follow through. J. Pers. Soc. Psychol. 117(4), 839–857.

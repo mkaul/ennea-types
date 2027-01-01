@@ -374,6 +374,9 @@ function patterns(s, result) {
     h('h3', {}, t('Erkennen und ausprobieren', 'Notice and try out'), single ? `: ${typeName(single)}` : ''),
     single && h('div', { class: 'pattern', 'data-type': String(single) }, ...content(single)),
     ...others.filter(n => n !== single).map(folded),
+    h('p', { class: 'pause' }, h('strong', {}, t('Bevor du handelst: ', 'Before you act: ')),
+      t('Was spüre ich im Körper? Was fühle ich? Was will ich jetzt sofort tun? Das Gefühl darf da sein, auch wenn du dem Drang nicht folgst.',
+        'What do I sense in my body? What do I feel? What do I want to do right now? The feeling may be there, even if you do not follow the urge.')),
     h('p', { class: 'ask' }, h('strong', {}, t('Frag jemanden, der dich gut kennt: ', 'Ask somebody who knows you well: ')), t('„Woran merkst du, dass ich gerade in diesem Muster bin?“', '“How can you tell that I am in this pattern right now?”')),
     selfCheck,
     h('p', { class: 'muted small', style: 'margin:0' }, t('Das ist eine Deutung, kein Befund. Prüf selbst, was davon du an dir kennst.', 'This is an interpretation, not a finding. Check for yourself which of it you recognise.')));
