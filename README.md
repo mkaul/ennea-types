@@ -72,6 +72,7 @@ beruflichem Bezug.
 npm test               # Logik-Tests in Node
 npm run test:browser   # Selbsttest, Ablauf, Offline und Update in Headless Chrome
 npm run check          # Version, Precache-Liste, Icons konsistent?
+npm run check:links    # Stimmen die Links zu Near Misses noch? (braucht Netz oder einen lokalen Klon)
 npm run bump           # neue Version
 ```
 

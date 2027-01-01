@@ -327,6 +327,8 @@ try {
   step(await waitFor(`document.querySelectorAll('#values tbody tr').length === 9 && document.querySelector('#differences').textContent.includes('Größter Unterschied')`), 'Wertetabelle mit Unterschieden');
   await evaluate(`document.querySelector('#typ-3 > summary').click(); document.querySelector('#pick-list input').click()`);
   step(await waitFor(`document.getElementById('typ-3').open && document.querySelectorAll('#typ-3 .type-value').length === 1`), 'Beschreibung bleibt offen, wenn sich die Auswahl ändert');
+  step(await evaluate(`document.querySelectorAll('#types .path').length === 9 && !document.querySelector('#types .path[open]') && !document.querySelector('.patterns .path')
+    && [...document.querySelectorAll('#weg-9 li a')].map(a => a.getAttribute('href')).join() === 'https://mkaul.github.io/near-misses/map-nonduality.html?lang=de#einverstanden,https://mkaul.github.io/near-misses/map-christ.html?lang=de#ruhen'`), 'Spiritueller Weg: je Typ zugeklappt mit Links, nicht beim Ergebnis');
   await evaluate(`document.querySelector('#pick-list input').click()`);
   await evaluate(`document.querySelector('.radar-hit').focus()`);
   step(await waitFor(`!document.querySelector('.radar-tooltip').hidden`), 'Tooltip am Typ');

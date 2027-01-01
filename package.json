@@ -7,6 +7,7 @@
   "scripts": {
     "serve": "node tools/serve.mjs --port 8001",
     "check": "node tools/check.mjs",
+    "check:links": "node tools/check-links.mjs",
     "bump": "node tools/bump.mjs",
     "icons": "node tools/make-icons.mjs",
     "test": "node tests/run-node.mjs",
