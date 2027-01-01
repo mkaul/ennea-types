@@ -67,7 +67,7 @@ Buchtexte nicht frei. Übernommen wird deshalb höchstens die **Frage** hinter e
 | Verlorene Ermunterung | fraglich: Zuspruch kann schaden (Wood u. a.) | weglassen |
 | Unbewusstes Kindheitsgebot | negativ: behauptet etwas über die Kindheit, das der Test nicht wissen kann | weglassen |
 | Leidenschaft | negativ: „Zorn“ oder „Geiz“ werten und erklären wenig | weglassen |
-| Stolperstein zur Spiritualität | gering: setzt eine Weltanschauung voraus | weglassen |
+| Stolperstein zur Spiritualität | gering: setzt eine Weltanschauung voraus | weglassen, seit 1.1.2027 als freiwilliger Link (Abschnitt 10) |
 | Selbsthilfegruppe | nur Witz, auf Kosten der Person | weglassen |
 | Zentren, Achsen in der Figur | gering: keine Handlung folgt daraus, und an der Figur stehen nur Ziffern | weglassen |
 
@@ -209,6 +209,22 @@ das Enneagramm am Typ 6 ausführlich erklärt. Übernommen wurden Gedanken, kein
 | Etwa 50 % der Menschen sind Typ 6 | im Interview ohne Quelle. Der Test hat keine Normstichprobe und könnte es nicht prüfen | weglassen |
 | 95 % kennen nach einem viertägigen Seminar ihren Typ | zeigt, dass Menschen sich zuordnen, nicht, dass die Zuordnung stimmt | weglassen |
 | 27 Untertypen | dafür müssten schon die neun Typen getrennt messbar sein, und das sind sie meist nicht (Hook u. a. 2021) | weglassen |
+
+## 10. Nachtrag 1.1.2027: Links zu Near Misses
+
+[Near Misses](https://mkaul.github.io/near-misses/) sammelt Sätze auf spirituellen Wegen, die fast stimmen. Es zeigt, **wo** ein Satz
+kippt. Das Enneagramm nennt ein **Motiv**, das ihn anziehend machen kann. Derselbe Rat hilft deshalb dem einen und dient dem anderen als
+Ausrede: „Nimm alles an“ kann Typ 1 lockern und Typ 9 in seinem Muster bestätigen.
+
+- **Was sich gegenüber Abschnitt 4 ändert:** Der Einwand „setzt eine Weltanschauung voraus“ gilt für ein festes Feld. Der Abschnitt ist
+  zugeklappt, richtet sich nur an Menschen, die einen solchen Weg gehen, und verlinkt auf vier Traditionen.
+- **Auswahl nach dem Motiv** (`fixation`), nicht nach dem Stolperstein des Explorers. Bei Typ 2 und 5 passt der kaum, bei Typ 4 nur teilweise. Die Texte des
+  Explorers sind nicht frei und wurden nicht übernommen.
+- **Gleiches Gewicht:** je Typ eine Frage gleicher Form und zwei Links aus verschiedenen Karten.
+- **Kein Befund:** Dass ein Typ zu einem bestimmten Near Miss neigt, hat niemand untersucht. Jeder kann jedem passieren. Deshalb steht
+  nichts davon beim Ergebnis, und die App sagt es dazu.
+- **Keine Rücklinks:** Near Misses kommt ohne Typenlehre aus und soll es bleiben.
+- **Pflege:** `npm run check:links` meldet, wenn ein Eintrag dort fehlt oder anders heißt.
 
 ## Quellen
 

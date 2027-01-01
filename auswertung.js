@@ -10,6 +10,7 @@ import { pickFiles } from './lib/files.js';
 import { readProfiles, sortByUpdate, setTone, addPlan, setPlanText, reviewPlan, removePlan } from './lib/profiles.js';
 import { openPlans, donePlans, reviewDue, MAX_PLAN, MAX_NOTE } from './lib/plans.js';
 import { TYPES } from './lib/types.js';
+import { nearMissesHome, nearMissesOf } from './lib/near-misses.js';
 import { t, onLangChange } from './lib/i18n.js';
 import { NONE, score, progress, certainty, answerHints, cleanChoice, explainedTypes } from './lib/scoring.js';
 import { CONDITIONS, viewsOf, shifts, ruleOf, undecidedPairs, openFollowUps, nextFollowUp, reasonPattern, ownConditions } from './lib/conditions.js';
@@ -89,7 +90,22 @@ function buildTypes() {
       line(t('Wohin es gehen kann: ', 'Where it can lead: '), type.direction),
       line(t('Ein kleiner Versuch: ', 'A small experiment: '), type.step),
       line(t('Leicht zu verwechseln: ', 'Easily confused: '), type.contrast),
-      line(t('Frage zum Mitnehmen: ', 'A question to take with you: '), type.question))));
+      line(t('Frage zum Mitnehmen: ', 'A question to take with you: '), type.question),
+      spiritualPath(type, i + 1, open))));
+}
+
+// Closed, and only in the descriptions, not with the result: which near miss
+// fits is a guess from the motive and nothing the test has measured.
+function spiritualPath(type, n, open) {
+  const id = `weg-${n}`;
+  return h('details', { class: 'path', id, open: open.has(id) },
+    h('summary', {}, t('Falls du einen spirituellen Weg gehst', 'If you follow a spiritual path')),
+    h('p', {}, type.path),
+    h('p', {}, t('Sätze, die fast stimmen und hier leicht kippen:', 'Sentences that are almost true and easily tip over here:')),
+    h('ul', {}, ...nearMissesOf(n).map(l => h('li', {}, h('a', { href: l.href }, l.title), ` (${l.map})`))),
+    h('p', { class: 'muted small' },
+      t('Das ist eine Vermutung aus dem Antrieb, kein Ergebnis des Tests. Andere können besser passen: ', 'This is a guess from the drive, not a result of the test. Others may fit better: '),
+      h('a', { href: nearMissesHome() }, t('alle Near Misses', 'all near misses')), '.'));
 }
 
 function renderTypeValues(series) {

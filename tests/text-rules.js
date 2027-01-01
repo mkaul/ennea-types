@@ -2,7 +2,7 @@
 // see docs/KONZEPT-ENTWICKLUNG.md, section 6. Pure function, no DOM. It returns
 // every violation at once, worded for whoever edited the texts by hand.
 
-const FIELDS = ['name', 'motive', 'portrait', 'fixation', 'block', 'signs', 'direction', 'step', 'strengths', 'pressure', 'question', 'contrast'];
+const FIELDS = ['name', 'motive', 'portrait', 'fixation', 'block', 'signs', 'direction', 'step', 'strengths', 'pressure', 'question', 'contrast', 'path'];
 
 // Allowed distance from the median of the other eight types: a quarter, but at
 // least 40 characters, because short texts vary more in proportion.
@@ -13,11 +13,13 @@ const FORMS = {
   de: {
     fixation: [/^Du glaubst insgeheim, .+\. Also .+\.$/, '„Du glaubst insgeheim, … . Also … .“'],
     direction: [/^Vo[mn] .+ zu[mr] [^.]+\. [^.]+ bleibt dir\. Dazu kommt[^.]+\.$/, 'genau drei Sätze: „Vom … zum … . … bleibt dir. Dazu kommt … .“'],
+    path: [/^[^.?]+, oder [^.?]+\?$/, 'eine Frage: „…, oder …?“'],
     step: [/^Wenn (ich|mich|mir) [^.]+, dann [^.]+\.$/, 'ein Satz: „Wenn ich/mich/mir …, dann … .“'],
   },
   en: {
     fixation: [/^Secretly you believe that .+\. So .+\.$/, '“Secretly you believe that … . So … .”'],
     direction: [/^From .+ to [^.]+\. You keep your [^.]+\. Added to it is [^.]+\.$/, 'genau drei Sätze: “From … to … . You keep your … . Added to it is … .”'],
+    path: [/^[^.?]+, or [^.?]+\?$/, 'eine Frage: “…, or …?”'],
     step: [/^If [^.]+, then I [^.]+\.$/, 'ein Satz: “If …, then I … .”'],
   },
 };
@@ -80,8 +82,8 @@ export function textRuleViolations(types, lang) {
 
   const seen = new Map();
   types.forEach((type, i) => {
-    for (const text of [...type.signs, type.direction, type.step]) {
-      if (seen.has(text)) report('kein Satz doppelt', 'signs, direction, step', `Typ ${seen.get(text)} und Typ ${i + 1} haben denselben Text: ${text}`);
+    for (const text of [...type.signs, type.direction, type.step, type.path]) {
+      if (seen.has(text)) report('kein Satz doppelt', 'signs, direction, step, path', `Typ ${seen.get(text)} und Typ ${i + 1} haben denselben Text: ${text}`);
       else seen.set(text, i + 1);
     }
   });

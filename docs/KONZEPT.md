@@ -121,6 +121,9 @@ Herleitung, Belege und verworfene Ideen: [KONZEPT-ENTWICKLUNG.md](KONZEPT-ENTWIC
 - **Bevor du handelst:** drei Fragen, für alle Typen gleich, einmal unter den Beschreibungen: Körperempfindung, Gefühl, Impuls. Der
   Versuch setzt beim Anzeichen an, und dort ist der Impuls oft schon da. Die Fragen sagen nicht, dass ein Gefühl falsch ist
   oder weg soll, nur dass man ihm nicht sofort folgen muss.
+- **Falls du einen spirituellen Weg gehst** (`path`): zugeklappt und nur in den Typbeschreibungen, nicht beim Ergebnis. Eine Frage
+  nach dem Motiv und zwei Links zu Einträgen in [Near Misses](https://mkaul.github.io/near-misses/), je aus verschiedenen Karten. Die App
+  nennt die Auswahl eine Vermutung. Begründung: [KONZEPT-ENTWICKLUNG.md](KONZEPT-ENTWICKLUNG.md), Abschnitt 10.
 - Keine aufbauenden Zusprüche und kein Versprechen, dass etwas wirkt.
 
 ## 4. Auswertung

@@ -425,6 +425,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .signs li + li { margin-top: 0.2rem; }
 .type .signs { margin-bottom: 1rem; }
 .type .signs-label { margin-bottom: 0.2rem; }
+.path ul { margin: 0 0 0.8rem; }
+.path > :last-child { margin-bottom: 1rem; }
 .step { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-left: 4px solid var(--accent); }
 .step h4 { margin-top: 0; }
 .step .row, .plan-form { margin-top: 0.6rem; }

@@ -15,6 +15,7 @@ import { encodePng, pngInfo, drawDefaultIcon } from '../tools/png.js';
 import { plansOf, openPlans, donePlans, reviewDue, withoutPlans } from '../lib/plans.js';
 import { getLang, setLang } from '../lib/i18n.js';
 import { textRuleViolations } from './text-rules.js';
+import { NEAR_MISSES, nearMissesOf } from '../lib/near-misses.js';
 
 // Archive written by macOS `zip -r` — folder entry, UTF-8 name "grüße.txt",
 // one DEFLATE and one STORED entry.
@@ -339,6 +340,16 @@ export const tests = [
     assert.ok(!found.length, `${found.length} Regelverletzung${found.length === 1 ? '' : 'en'}:\n${found.map((m, i) => `      ${i + 1}. ${m}`).join('\n')}`);
   } },
 
+  // Whether the targets exist is checked by tools/check-links.mjs (network).
+  { name: 'Near Misses: je Typ zwei Links aus verschiedenen Karten, keiner doppelt', run() {
+    assert.equal(NEAR_MISSES.length, 9);
+    assert.ok(NEAR_MISSES.every(list => list.length === 2 && list[0][0] !== list[1][0] && list.flat().every(Boolean)));
+    assert.equal(new Set(NEAR_MISSES.flat().map(([map, id]) => `${map}#${id}`)).size, 18);
+    assert.equal(nearMissesOf(9)[0].href, 'https://mkaul.github.io/near-misses/map-nonduality.html?lang=de#einverstanden');
+    assert.deepEqual(inLanguage('en', () => nearMissesOf(9)[0]), {
+      href: 'https://mkaul.github.io/near-misses/map-nonduality.html?lang=en#einverstanden', title: 'Agreeing with everything', map: 'Nonduality' });
+  } },
+
   { name: 'Typtexte: Regelverletzungen werden erkannt und benannt', async run() {
     // Nine sound texts; each case breaks one of them.
     const sound = Array.from({ length: 9 }, (_, i) => {
@@ -349,6 +360,7 @@ export const tests = [
         signs: [`„Gedanke ${x}“`, `Verhalten ${x}.`, `Wirkung ${x}.`],
         direction: `Vom Halten zum Teilen ${x}. Deine Kraft bleibt dir. Dazu kommt die Freiheit, auch andere um etwas zu bitten.`,
         step: `Wenn ich zögere, dann sage ich ${x}.`,
+        path: `Tue ich das gern, oder damit Ruhe ist ${x}?`,
       };
     });
     const check = (n, patch) => textRuleViolations(sound.map((e, i) => (i === n - 1 ? { ...e, ...patch } : e)), 'de');
@@ -363,6 +375,7 @@ export const tests = [
       ['gleiche Gewichtung', { contrast: 'x'.repeat(80) }],
       ['Die Richtung nimmt nichts weg', { direction: 'Vom Halten zum Teilen. Deine Kraft bleibt dir. Dazu kommt, dass du nicht mehr so streng mit dir und anderen bist.' }],
       ['gleicher Aufbau', { step: 'Ich sage morgen etwas.' }],
+      ['gleicher Aufbau', { path: 'Du sagst Ja, damit Ruhe ist.' }],
       ['gleicher Aufbau', { signs: ['Gedanke', 'Verhalten.', 'Wirkung.'] }],
       ['Der Selbstabgleich verrät den Typ nicht', { block: 'Als Typ bleibt etwas aus.' }],
       ['Der Selbstabgleich verrät den Typ nicht', { block: 'Durch das namec bleibt etwas aus.' }],

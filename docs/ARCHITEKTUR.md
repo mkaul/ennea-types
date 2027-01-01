@@ -10,6 +10,7 @@
 | `info.html`, `info.js` | Methode, Grenzen, Datenschutz, Lizenz, Herkunft jeder Aussage |
 | `lib/items.js` | Aussagen und Vergleiche, Seitenaufteilung (reine Daten) |
 | `lib/types.js` | Namen und Beschreibungen der Typen (reine Daten) |
+| `lib/near-misses.js` | Links von den Typen zu Einträgen in [Near Misses](https://github.com/mkaul/near-misses) (reine Daten, es wird nichts geladen) |
 | `lib/items.en.js`, `lib/types.en.js` | Englische Fassung der Testinhalte, unter denselben Ids |
 | `lib/i18n.js` | Sprache Deutsch/Englisch, Umschalten ohne Neuladen |
 | `lib/scoring.js` | Werte, Bootstrap, Kandidaten, Hinweise (rein, Node-getestet) |
